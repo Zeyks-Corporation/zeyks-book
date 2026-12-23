@@ -4422,7 +4422,7 @@ test('a profile that could not be read shows the reason, not a new-account claim
 });
 
 test('browser, server and deploys all use the one Firebase project', async () => {
-  assert(/VITE_FIREBASE_PROJECT_ID'\) \?\? 'zeyksbook-main'/.test(readProjectFile('src/lib/firebaseConfig.ts')));
+  assert(/VITE_FIREBASE_PROJECT_ID\) \?\? 'zeyksbook-main'/.test(readProjectFile('src/lib/firebaseConfig.ts')));
   assertEqual(JSON.parse(readProjectFile('.firebaserc')).projects.default, 'zeyksbook-main');
   // Loaded first: nothing may run between setting the environment and using it.
   const { firestore } = await import('../server/firebaseAdmin.js');
@@ -4439,6 +4439,11 @@ test('browser, server and deploys all use the one Firebase project', async () =>
   } finally {
     names.forEach((name, i) => { if (old[i] === undefined) delete process.env[name]; else process.env[name] = old[i]; });
   }
+});
+
+test('the API loads on a runtime that cannot require() an ES module, as on Vercel', () => {
+  execFileSync(process.execPath, ['--no-experimental-require-module', '--input-type=module', '-e',
+    "await import('./server/books/handler.js'); await import('./api/rateLimit.js');"], { cwd: root, stdio: 'pipe' });
 });
 
 test('the server takes identity from a verified Firebase ID token', () => {
