@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
  * Browser connectivity, read in one place.
  *
  * `navigator.onLine` is the only signal the browser gives, and it is coarse: it
- * says the device has a network route, not that the Neon Data API will answer.
+ * says the device has a network route, not that our API will answer.
  * So it is used to decide whether to *attempt* a cloud load or fall back to the
  * last cached snapshot — never as proof a write landed. A request that goes out
  * while `onLine` is true can still fail; that path is handled where it is made.

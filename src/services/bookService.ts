@@ -1,14 +1,14 @@
 /**
- * Cloud read/write service — all book data from Neon Postgres.
+ * Cloud read/write service — all book data, through our own API.
  *
- * Read paths query the business-scoped tables (RLS gates them on membership);
- * write paths call PostgreSQL atomic RPCs (post_sale, post_purchase, post_expense,
+ * Read paths query the business-scoped tables (the server gates them on membership);
+ * write paths call atomic server actions (post_sale, post_purchase, post_expense,
  * post_payment, void_document, void_payment).
  * The client can read what it may see and changes the books only through the
  * posting RPCs.
  */
 
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 import { settlementError } from '../lib/paymentState';
 import type {
   Account, ControlIntegrityReport, Customer, Expense, GatewayTransaction,
@@ -51,7 +51,7 @@ import type { CloudPurchaseItemInput, CloudPurchaseRequest } from '../lib/purcha
  */
 export async function fetchAccounts(businessId: string): Promise<Account[]> {
   const load = async (): Promise<Account[]> => {
-    const { data, error } = await supabase
+    const { data, error } = await cloud
       .from('accounts')
       .select('*')
       .eq('business_id', businessId)
@@ -68,7 +68,7 @@ export async function fetchAccounts(businessId: string): Promise<Account[]> {
 }
 
 export async function fetchCustomers(businessId: string): Promise<Customer[]> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('customers')
     .select('*')
     .eq('business_id', businessId)
@@ -78,7 +78,7 @@ export async function fetchCustomers(businessId: string): Promise<Customer[]> {
 }
 
 export async function fetchSuppliers(businessId: string): Promise<Supplier[]> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('suppliers')
     .select('*')
     .eq('business_id', businessId)
@@ -88,7 +88,7 @@ export async function fetchSuppliers(businessId: string): Promise<Supplier[]> {
 }
 
 async function fetchSaleItems(businessId: string): Promise<Map<string, LineItem[]>> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('sale_items')
     .select('*')
     .eq('business_id', businessId)
@@ -107,7 +107,7 @@ async function fetchSaleItems(businessId: string): Promise<Map<string, LineItem[
 
 export async function fetchSales(businessId: string): Promise<Sale[]> {
   const [salesResult, itemsMap] = await Promise.all([
-    supabase
+    cloud
       .from('sales')
       .select('*')
       .eq('business_id', businessId)
@@ -122,7 +122,7 @@ export async function fetchSales(businessId: string): Promise<Sale[]> {
 }
 
 async function fetchPurchaseItems(businessId: string): Promise<Map<string, LineItem[]>> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('purchase_items')
     .select('*')
     .eq('business_id', businessId)
@@ -141,7 +141,7 @@ async function fetchPurchaseItems(businessId: string): Promise<Map<string, LineI
 
 export async function fetchPurchases(businessId: string): Promise<Purchase[]> {
   const [purchasesResult, itemsMap] = await Promise.all([
-    supabase
+    cloud
       .from('purchases')
       .select('*')
       .eq('business_id', businessId)
@@ -156,7 +156,7 @@ export async function fetchPurchases(businessId: string): Promise<Purchase[]> {
 }
 
 export async function fetchExpenses(businessId: string): Promise<Expense[]> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('expenses')
     .select('*')
     .eq('business_id', businessId)
@@ -166,7 +166,7 @@ export async function fetchExpenses(businessId: string): Promise<Expense[]> {
 }
 
 export async function fetchPayments(businessId: string): Promise<Payment[]> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('payments')
     .select('*')
     .eq('business_id', businessId)
@@ -176,7 +176,7 @@ export async function fetchPayments(businessId: string): Promise<Payment[]> {
 }
 
 export async function fetchGatewayTransactions(businessId: string): Promise<GatewayTransaction[]> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('gateway_transactions')
     .select('*')
     .eq('business_id', businessId)
@@ -186,7 +186,7 @@ export async function fetchGatewayTransactions(businessId: string): Promise<Gate
 }
 
 async function fetchJournalLines(businessId: string): Promise<Map<string, JournalLine[]>> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('journal_lines')
     .select('*')
     .eq('business_id', businessId)
@@ -205,7 +205,7 @@ async function fetchJournalLines(businessId: string): Promise<Map<string, Journa
 
 export async function fetchJournalEntries(businessId: string): Promise<JournalEntry[]> {
   const [entriesResult, linesMap] = await Promise.all([
-    supabase
+    cloud
       .from('journal_entries')
       .select('*')
       .eq('business_id', businessId)
@@ -277,7 +277,7 @@ export async function fetchAllBookData(businessId: string): Promise<AllBookData>
 }
 
 /* -------------------------------------------------------------------------- */
-/* Posting — via PostgreSQL Atomic RPCs                                        */
+/* Posting — via atomic server actions                                         */
 /* -------------------------------------------------------------------------- */
 
 export interface PostSaleItemInput {
@@ -311,7 +311,7 @@ export type PostSaleResult = PostedSaleResult;
 
 /**
  * Atomically post a sale invoice, line items, balanced journal entries,
- * customer record (if needed), and upfront settlement via PostgreSQL RPC.
+ * customer record (if needed), and upfront settlement in one server action.
  * Posting router: postJournal handles document posting across kinds.
  */
 export async function postSale(params: PostSaleParams): Promise<PostSaleResult> {
@@ -324,7 +324,7 @@ export async function postSale(params: PostSaleParams): Promise<PostSaleResult> 
     total: item.total,
   }));
 
-  const { data, error } = await supabase.rpc('post_sale', {
+  const { data, error } = await cloud.rpc('post_sale', {
     p_business_id: params.businessId,
     p_customer_id: params.customerId ?? null,
     p_customer_name: params.customerName,
@@ -357,7 +357,7 @@ export type PostPurchaseResult = PostedPurchaseResult;
  * Atomically post a purchase, line items, balanced journal entry and upfront settlement.
  */
 export async function postPurchase(params: CloudPurchaseRequest): Promise<PostPurchaseResult> {
-  const { data, error } = await supabase.rpc('post_purchase', toPostPurchaseArgs(params));
+  const { data, error } = await cloud.rpc('post_purchase', toPostPurchaseArgs(params));
 
   if (error) {
     throw settlementError(error, 'Failed to post purchase');
@@ -370,7 +370,7 @@ export async function postPurchase(params: CloudPurchaseRequest): Promise<PostPu
  * Post an expense atomically via post_expense RPC.
  */
 export async function postExpense(params: CloudExpenseRequest): Promise<PostedExpenseResult> {
-  const { data, error } = await supabase.rpc('post_expense', toPostExpenseArgs(params));
+  const { data, error } = await cloud.rpc('post_expense', toPostExpenseArgs(params));
 
   if (error) {
     throw new Error(error.message || 'Failed to post expense');
@@ -386,7 +386,7 @@ export async function postExpense(params: CloudExpenseRequest): Promise<PostedEx
  */
 export async function postPayment(params: CloudPaymentRequest): Promise<PostedPaymentResult> {
   void params.documentType;
-  const { data, error } = await supabase.rpc('post_payment', toPostPaymentArgs(params));
+  const { data, error } = await cloud.rpc('post_payment', toPostPaymentArgs(params));
 
   if (error) {
     throw settlementError(error, 'Failed to record settlement');
@@ -400,7 +400,7 @@ export async function postPayment(params: CloudPaymentRequest): Promise<PostedPa
  * Dispatches voidDocument with kind: 'PAYMENT'.
  */
 export async function voidPayment(params: CloudVoidPaymentRequest): Promise<VoidedPaymentResult> {
-  const { data, error } = await supabase.rpc('void_payment', toVoidPaymentArgs(params));
+  const { data, error } = await cloud.rpc('void_payment', toVoidPaymentArgs(params));
 
   if (error) {
     throw settlementError(error, 'Failed to void settlement');
@@ -413,7 +413,7 @@ export async function voidPayment(params: CloudVoidPaymentRequest): Promise<Void
  * Void a document atomically via void_document RPC.
  */
 export async function voidDocument(params: CloudVoidRequest): Promise<VoidDocumentResult> {
-  const { data, error } = await supabase.rpc('void_document', toVoidDocumentArgs(params));
+  const { data, error } = await cloud.rpc('void_document', toVoidDocumentArgs(params));
 
   if (error) {
     throw settlementError(error, 'Failed to void document');

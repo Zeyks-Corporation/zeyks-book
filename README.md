@@ -16,18 +16,19 @@ for the full list if you still have it.
 
 ## Stack
 
-React 19 + TypeScript + Vite + Tailwind v4 on the frontend. Neon provides
-Managed Better Auth and the Postgres database through its Data API. An optional
-Express API handles contact email and payment gateway calls server-side.
+React 19 + TypeScript + Vite + Tailwind v4 on the frontend. Firebase provides
+Google sign-in (Firebase Auth) and the database (Cloud Firestore). The browser
+never talks to Firestore: it sends its ID token to `/api/db`, where
+`server/books/` checks the person and applies the accounting rules.
 
 ## Getting started
 
-You need Node 20+ and a Neon project with Auth enabled. Add the branch's
-`VITE_NEON_URL` to `.env.local`, then:
+You need Node 20+ and the project's Firebase service account key in `.env` as
+`FIREBASE_SERVICE_ACCOUNT` (see `.env.example`), then:
 
 ```bash
 npm install
-npm run dev                        # Vite dev server (3000) and optional API (4000)
+npm run dev                        # Vite dev server (3000) and the API (4000)
 ```
 
 Open `http://localhost:3000`. Sign in or create an account, then the first
@@ -45,22 +46,15 @@ npm run lint       # typecheck only
 
 ## Environment safety — read before pointing anything anywhere
 
-The browser requires `VITE_NEON_URL`, which points to the Neon branch used by
-Neon Auth and the Data API. Never put a database connection string or other
-server secret in a `VITE_*` variable. The Vite config rejects service-role-shaped
-keys in `VITE_*` values before a build is published.
+The Firebase web config in `src/lib/firebaseConfig.ts` is public by design. The
+one secret is the service account key: it bypasses `firestore.rules`, so it lives
+only on the server. The Vite config rejects a key-shaped value in any `VITE_*`
+variable before a build is published.
 
-`.env.local` versus `.env`:
-
-- **`.env.local`** — browser config. `VITE_NEON_URL` is public and is used by
-  the Neon Auth and Data API clients. Never put a database connection string or
-  merchant secret in a `VITE_*` variable.
-- **`.env` / deployment environment** — optional server values: `DATABASE_URL`
-  for the shared API rate limiter and Neon-backed payment authorization,
-  `NEON_AUTH_JWKS_URL` only if it should not be derived from `VITE_NEON_URL`,
-  `PAYMENT_MODE`, eSewa/Khalti merchant keys, and Resend mail settings. The API
-  uses Neon Auth JWTs and Neon Postgres; it does not require Firebase or
-  Supabase credentials. Never prefix server secrets with `VITE_`.
+- **`.env` / deployment environment** — server values: `FIREBASE_SERVICE_ACCOUNT`
+  (required for sign-in, books and the contact limiter), `PAYMENT_MODE`,
+  eSewa/Khalti merchant keys, and Resend mail settings.
+- **`.env.local`** — optional `VITE_*` browser overrides. Never a secret.
 
 `.gitignore` ignores `.env` and every `.env.*` file **except** `.env.example`, so
 a staging or production file cannot be committed by accident.
@@ -78,36 +72,25 @@ does not track `firebase/.temp` files. Keep environment files and generated
 machine state out of Git; `.gitignore` covers the environment files and Vercel
 local config.
 
-### Neon API rollout
+### Firebase setup
 
-The website itself needs `VITE_NEON_URL`. The optional contact and payment API
-also needs a server-only pooled `DATABASE_URL`; payment routes verify Neon Auth
-JWTs using `NEON_AUTH_JWKS_URL` or derive the JWKS endpoint from
-`VITE_NEON_URL`. Apply `migration/neon/026_api_rate_limits.sql` after migration
-025, then apply `migration/neon/027_starter_read_only.sql` and
-`migration/neon/028_preserve_all_business_data.sql` before deploying the
-Starter read-only access changes. Migration 028 adds a profile archive marker,
-archives superseded profile rows during sign-in relinking, and disables the
-legacy business-erasure RPC. These migrations preserve existing business and
-ledger records. Apply `migration/neon/029_premium_modules.sql` after 028 to add
-Premium budgets, bank reconciliation, recurring invoices, private small-file
-attachments, fixed assets, and straight-line depreciation. Migration 029 is
-additive and blocks deletion or truncation of its new records. Migration 030
-updates profile relinking to include author references in Premium module tables;
-it changes only those user-id references and preserves the original documents
-and financial values. Review migrations and keep a verified database backup
-before production schema changes.
-Add gateway and Resend secrets only for the API features you enable. This
-Neon-backed API does not require Firebase credentials.
+1. **Authentication → Sign-in method:** enable Google. **Settings → Authorized
+   domains:** add `zeyksbook.app` and `www.zeyksbook.app`.
+2. **Firestore Database:** create it in production mode, region `asia-south1`
+   (the Vercel function runs next to it, in `bom1`).
+3. **Project settings → Service accounts:** generate a private key and store the
+   JSON in Vercel as `FIREBASE_SERVICE_ACCOUNT`. Never put it in Git or a chat.
+4. Publish `firestore.rules`, which refuses every client.
+
+The SQL in `migration/neon/` is the previous Postgres backend. It no longer runs;
+it is kept as the written specification `server/books/` was ported from.
 
 ## Deploying — routing, and the two runtimes
 
 Vercel serves the static build from `dist/` and routes `/api/*` to the
 serverless function in `api/index.js`, which imports `server/index.js`.
-The function uses Neon Auth for identity and Neon Postgres for server-side
-payment lookups and the shared contact limiter. Configure `DATABASE_URL` and
-apply the Neon migrations before enabling those API routes; no Firebase or
-Supabase credentials are used by this runtime.
+It serves the books, the contact form and the payment routes, and needs
+`FIREBASE_SERVICE_ACCOUNT` for all three.
 
 **Declare the payment API origin.** The built browser app offers online
 collection only when `VITE_PAYMENT_API_URL` is set. It may be this Vercel
@@ -208,8 +191,8 @@ range in `tests/run.mjs`. The fiscal year defaults to opening on Shrawan 1
 
 ## Authentication and data storage
 
-**Authentication and data both use Neon** — Neon Auth signs you in on any
-device, and Neon Postgres stores your books and business data.
+**Authentication and data both use Firebase** — Google sign-in works on any
+device, and Cloud Firestore stores your books and business data.
 Browser `localStorage` is never the source of truth for accounting data; the
 
 - **Settings → Backup → Export backup** downloads a JSON snapshot of your
@@ -528,7 +511,7 @@ document can be voided too.
 Sign in with Google. A new account begins with the locked `user` role until a
 database operator assigns Plus (`plus`) or Premium (`premium`). The sign-in
 screen has one Google action and no email/password form. It uses the product's
-neutral palette and calls `authService` for the Neon Auth redirect.
+neutral palette and calls `authService`, which opens Google's window.
 
 Sessions belong to a device, so the same account can be open on a PC and a phone
 at once. **Settings → Account** always shows who is signed in and offers two
@@ -575,8 +558,8 @@ The database is the boundary. The UI only reflects it.
 granted to `authenticated` alone; the internal helpers (`post_settlement_core`,
   `gateway_settlement_state`) are not callable by a client at all. The one
   client-writable surface is the chart of accounts, which is column-scoped.
-- **Browser.** Neon Auth and the Neon Data API use the public `VITE_NEON_URL`;
-  server-only database credentials stay out of the client bundle.
+- **Browser.** Firebase Auth uses the public web config; the service account key
+  stays out of the client bundle, and `firestore.rules` refuses direct access.
 - **Credentials in errors.** `server/redact.js` masks credential-shaped text
   before the payment API logs a provider failure or returns it, so a useful
   business error ("insufficient balance") survives while the signature and the key
@@ -615,14 +598,13 @@ request names.
 | `POST /api/payments/khalti/lookup` | signed-in **OWNER/ACCOUNTANT** of the business owning that collection |
 
 **How a request is authenticated.** The browser sends
-`Authorization: Bearer <Neon Auth JWT>`; the server verifies the signature
-against Neon Auth's JWKS. The user ID, business membership, and customer role
-are checked against Neon Postgres. No identity or role supplied in the request
+`Authorization: Bearer <Firebase ID token>`; the server verifies it with the
+Firebase Admin SDK. The user ID, business membership, and customer role are
+checked against Firestore. No identity or role supplied in the request
 body is trusted.
 
-**How it is authorized.** The server queries Neon Postgres for the requested
-invoice or collection while checking the verified user's membership and plan
-role in the same scoped query. Another tenant's record returns 404; a VIEWER
+**How it is authorized.** The server looks for the requested invoice or
+collection only inside the businesses the verified user may write to. Another tenant's record returns 404; a VIEWER
 member receives 403. These checks happen before contacting a provider.
 
 **Failure semantics.** 401 unauthenticated (no detail, and never the token),
@@ -868,9 +850,8 @@ Known limitations, stated plainly:
   user session at all, so it needs a different mechanism: a separate mount, a
   signature verified over the raw request body, and no bearer token. Until that
   exists there is no public route on this server.
-- **Rate limiting uses shared Neon Postgres counters** across Vercel instances.
-  Apply `migration/neon/026_api_rate_limits.sql` to create the private counter
-  table and expiry index.
+- **Contact rate limiting uses shared Firestore counters** (`api_rate_limits`)
+  across Vercel instances; expired counters are removed as new ones arrive.
 - A non-`VITE_` secret in `.env.local` (for example a deployment token) is not
   bundled, but nothing stops it being added there; the test suite only proves it is
   not in the bundle.
@@ -897,25 +878,19 @@ tests/            offline test runner (node tests/run.mjs / npm test)
 ```
 
 
-### Database-managed customer access (migration 025)
+### Giving a customer access
 
-Apply `migration/neon/025_database_access.sql` after migration 024, then apply migrations 026, 027, 028, 029, and 030 in order. Existing `admin` profiles become `premium` customers with `is_staff = true`; the hidden `/king` route reads `is_staff`. New Google accounts receive `role = 'user'`: they can read records for businesses where they already have membership, but cannot create a business or change records. An operator assigns Plus or Premium through the database. Plus is limited to one business; Premium can create more. The staff panel only lists active accounts; it does not change plans or staff status. Migration 028 archives superseded profile rows and makes business-data erasure unavailable. Migration 029 adds Premium modules without removing or rewriting existing records. Migration 030 moves author references for those new tables during account relinking without deleting data.
+A new Google account gets a document in the Firestore `profiles` collection with
+`role: "user"`. It is locked: it cannot create a business or change records. To
+change that, open **Firebase console → Firestore Database → `profiles`**, find the
+document by `email`, and edit:
 
-Assign Plus with `update public.profiles set role = 'plus' where id = '<profile UUID>';` or Premium with `update public.profiles set role = 'premium' where id = '<profile UUID>';`. Lock an account with `role = 'user'`. Staff access is separate: `update public.profiles set is_staff = true where id = '<profile UUID>';`. Run these statements using a trusted database operator connection, never from a customer session. The internal value `plus` is displayed as Plus. Changes apply to the next database request; reload the app to refresh its screen.
+| Field | Value | Meaning |
+|---|---|---|
+| `role` | `"user"` | locked |
+| `role` | `"plus"` | Plus: one business |
+| `role` | `"premium"` | Premium: more businesses and the Premium modules |
+| `is_staff` | `true` | may open the read-only staff panel at `/king` |
 
-In the Neon Console, open the production branch's SQL Editor. Find the account first:
-
-```sql
-select id, email, role, is_staff from public.profiles
-where lower(email) = lower('customer@example.com');
-```
-
-Then use the returned `id` to assign its customer plan:
-
-```sql
-update public.profiles set role = 'plus' where id = '<profile UUID>';    -- Plus
-update public.profiles set role = 'premium' where id = '<profile UUID>'; -- Premium
-update public.profiles set role = 'user' where id = '<profile UUID>';    -- Locked
-```
-
-Run only one of those three statements for a customer. Staff access is independent: `update public.profiles set is_staff = true where id = '<profile UUID>';`. Set it to `false` to remove staff access. Confirm the final row with the `select` query above. A Google user appears in `public.profiles` after their first completed sign-in. Apply migration 025 before using `is_staff`.
+The change applies from the person's next request. The staff panel only lists
+accounts; it cannot change them.

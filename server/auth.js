@@ -1,39 +1,11 @@
-/** Neon Auth JWT verification and Neon Postgres payment authorization. */
+/** Firebase session checks and payment authorization. */
 
-import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { neonPool } from './neonDb.js';
+import { firebaseConfigured, firestore, verifyIdentity } from './firebaseAdmin.js';
 
-let jwks;
-let jwksEndpoint;
-
-function getJwksUrl() {
-  if (process.env.NEON_AUTH_JWKS_URL) return process.env.NEON_AUTH_JWKS_URL;
-  const base = process.env.VITE_NEON_URL;
-  if (!base) throw new Error('VITE_NEON_URL or NEON_AUTH_JWKS_URL is required to verify Neon Auth tokens.');
-  const url = new URL(base.replace(/\/rest\/v1\/?$/, ''));
-  const [first, ...rest] = url.hostname.split('.');
-  url.hostname = `${first}.neonauth.${rest.join('.')}`;
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/auth/.well-known/jwks.json`;
-  url.search = '';
-  url.hash = '';
-  return url.toString();
-}
-
-function remoteJwks() {
-  const endpoint = getJwksUrl();
-  if (!jwks || jwksEndpoint !== endpoint) {
-    jwks = createRemoteJWKSet(new URL(endpoint));
-    jwksEndpoint = endpoint;
-  }
-  return jwks;
-}
-
-export function authConfigured() {
-  return Boolean(process.env.DATABASE_URL && (process.env.NEON_AUTH_JWKS_URL || process.env.VITE_NEON_URL));
-}
+export const authConfigured = () => firebaseConfigured();
 
 export const AUTH_MESSAGES = {
-  UNCONFIGURED: 'The payment API cannot verify Neon Auth sessions yet. Configure its Neon database connection.',
+  UNCONFIGURED: 'The payment API cannot verify sessions yet. Configure its Firebase service account.',
   MISSING: 'Sign in to use payments.',
   MALFORMED: 'Sign in to use payments.',
   INVALID: 'Your session has expired or is not valid for this request. Sign in again.',
@@ -59,14 +31,6 @@ export function isMoney(value) {
     && value > 0 && value <= 100_000_000 && Number(value.toFixed(2)) === value;
 }
 
-export async function verifyCallerToken(token) {
-  const { payload } = await jwtVerify(token, remoteJwks(), { algorithms: ['EdDSA'] });
-  if (typeof payload.sub !== 'string' || !isUuid(payload.sub)) {
-    throw new Error('Neon Auth token does not contain a valid user id.');
-  }
-  return { id: payload.sub, email: typeof payload.email === 'string' ? payload.email : null };
-}
-
 export function rejectUnauthenticated(res, reason) {
   return res.status(401).json({ error: AUTH_MESSAGES[reason] ?? AUTH_MESSAGES.INVALID });
 }
@@ -76,67 +40,53 @@ export async function requireCaller(req, res, next) {
   const parsed = parseBearer(req.headers.authorization);
   if (!parsed.ok) return rejectUnauthenticated(res, parsed.reason);
   try {
-    req.caller = { ...await verifyCallerToken(parsed.token), token: parsed.token };
+    req.caller = { ...await verifyIdentity(parsed.token), token: parsed.token };
     return next();
   } catch {
     return rejectUnauthenticated(res, 'INVALID');
   }
 }
 
-/** Query a single invoice, already constrained to this writer's membership. */
+/** The businesses this caller may write to: owner or accountant, on a paid plan. */
+async function writableBusinesses(caller) {
+  const db = firestore();
+  const [profile, memberships] = await Promise.all([
+    db.collection('profiles').doc(caller.id).get(),
+    db.collection('business_memberships').where('user_id', '==', caller.id).get(),
+  ]);
+  if (!profile.exists || !['plus', 'premium'].includes(profile.get('role'))) return [];
+  return memberships.docs
+    .filter((row) => ['OWNER', 'ACCOUNTANT'].includes(row.get('role')))
+    .map((row) => db.collection('businesses').doc(row.get('business_id')));
+}
+
+/** Read a single invoice, only from a business this caller may write to. */
 export async function findInvoice(caller, saleId) {
   try {
-    const { rows } = await neonPool().query(
-      `select s.id, s.business_id, s.status, s.total_amount, s.invoice_number, s.customer_name
-       from public.sales s
-       join public.business_memberships m on m.business_id = s.business_id
-       join public.profiles p on p.id = m.user_id
-       where s.id = $1::uuid and m.user_id = $2::uuid
-         and m.role in ('OWNER', 'ACCOUNTANT') and p.role in ('plus', 'premium')
-       limit 1`,
-      [saleId, caller.id],
-    );
-    if (!rows[0]) return null;
-    return { ...rows[0], total_amount: Number(rows[0].total_amount) };
+    for (const business of await writableBusinesses(caller)) {
+      const sale = await business.collection('sales').doc(saleId).get();
+      if (sale.exists) {
+        const { business_id, status, total_amount, invoice_number, customer_name } = sale.data();
+        return { id: sale.id, business_id, status, total_amount, invoice_number, customer_name };
+      }
+    }
+    return null;
   } catch (error) {
     throw new Error(`Invoice lookup failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
-/** Query one gateway reference only within a business the caller may write. */
+/** Read one gateway reference, only from a business this caller may write to. */
 export async function findCollection(caller, provider, gatewayRef) {
   try {
-    const { rows } = await neonPool().query(
-      `select g.id, g.business_id, g.provider, g.gateway_ref, g.amount, g.status
-       from public.gateway_transactions g
-       join public.business_memberships m on m.business_id = g.business_id
-       join public.profiles p on p.id = m.user_id
-       where g.provider = $1 and g.gateway_ref = $2 and m.user_id = $3::uuid
-         and m.role in ('OWNER', 'ACCOUNTANT') and p.role in ('plus', 'premium')
-       limit 1`,
-      [provider, gatewayRef, caller.id],
-    );
-    if (!rows[0]) return null;
-    return { ...rows[0], amount: Number(rows[0].amount) };
+    for (const business of await writableBusinesses(caller)) {
+      const found = await business.collection('gateway_transactions').where('gateway_ref', '==', gatewayRef).get();
+      const match = found.docs.find((row) => row.get('provider') === provider);
+      if (match) return { id: match.id, ...match.data() };
+    }
+    return null;
   } catch (error) {
     throw new Error(`Collection lookup failed: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-export async function canWriteBusiness(caller, businessId) {
-  if (!isUuid(businessId)) return false;
-  try {
-    const { rowCount } = await neonPool().query(
-      `select 1 from public.business_memberships m
-       join public.profiles p on p.id = m.user_id
-       where m.business_id = $1::uuid and m.user_id = $2::uuid
-         and m.role in ('OWNER', 'ACCOUNTANT') and p.role in ('plus', 'premium')
-       limit 1`,
-      [businessId, caller.id],
-    );
-    return rowCount === 1;
-  } catch {
-    return false;
   }
 }
 
@@ -204,5 +154,5 @@ export async function authorizeReferences(caller, provider, refs) {
 }
 
 export function warnIfUnconfigured() {
-  if (!authConfigured()) console.warn('[payments] Neon Auth or DATABASE_URL is not configured.');
+  if (!authConfigured()) console.warn('[payments] FIREBASE_SERVICE_ACCOUNT is not configured.');
 }

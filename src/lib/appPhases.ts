@@ -82,7 +82,7 @@ export function selectActiveMembership<T extends MembershipLike>(memberships: T[
 /**
  * Keep only the memberships that provably belong to the signed-in user.
  *
- * Row-level security already filters `business_memberships` on `auth.uid()`, so
+ * The server already answers with the caller's own memberships only, so
  * a row carrying a different user id means the token that answered is NOT the
  * token this screen thinks is signed in — the usual shape of an account switch
  * where a load started for person A resolves after person B signed in. Dropping
@@ -105,7 +105,7 @@ export type AuthAction =
   | 'token-only'
   | 'ignore';
 
-/** Map a Neon auth event to a deferred action (never run inside the callback). */
+/** Map an auth event to a deferred action (never run inside the callback). */
 export function resolveAuthEvent(event: string): AuthAction {
   switch (event) {
     case 'INITIAL_SESSION': return 'bootstrap';

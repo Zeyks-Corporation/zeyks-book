@@ -6,9 +6,9 @@
  * same-origin GETs — the built assets are hashed, so a cached file is always
  * the exact file its HTML references.
  *
- * It never touches anything cross-origin. The Neon Data API, the auth server
- * and the payment API are separate hosts: every request to them goes straight
- * to the network untouched, so this worker cannot serve stale accounting data
+ * It never touches anything cross-origin, nor `/api/` (the books) or `/__/`
+ * (Google sign-in) on this one: every request to them goes straight to the
+ * network untouched, so this worker cannot serve stale accounting data
  * and cannot bypass a token check. The books themselves go to IndexedDB via
  * lib/offlineStore.ts, not here.
  */
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
 
   // An API call that happens to live on this origin (/api/...) must always
   // reach the server — a cached answer there is either wrong or expired.
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/')) return;
 
   if (request.mode === 'navigate') {
     // Network first: online, the real page (or its prerendered copy) wins.

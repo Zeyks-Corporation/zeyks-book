@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, RefreshCw, LogOut } from 'lucide-react';
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 import { ROLE_LABEL, type AppRole } from '../lib/roles';
 import { Button, Callout } from './ui';
 
@@ -13,7 +13,7 @@ interface ProfileRow {
   created_at: string;
 }
 
-/** Hidden, read-only staff directory. Plans and staff access are set in Neon. */
+/** Hidden, read-only staff directory. Plans and staff access are set in Firestore. */
 export const KingPanel: React.FC<{
   currentPath: string;
   navigate: (to: string) => void;
@@ -27,7 +27,7 @@ export const KingPanel: React.FC<{
     setLoading(true);
     setError(null);
     try {
-      const { data, error: loadError } = await supabase.from('profiles')
+      const { data, error: loadError } = await cloud.from('profiles')
         .select('id, email, full_name, role, is_staff, created_at')
         .is('archived_at', null)
         .order('created_at', { ascending: true });
@@ -61,7 +61,7 @@ export const KingPanel: React.FC<{
         <div className="bg-white/90 border border-[var(--separator)] rounded-[14px] p-6">
           <h2 className="text-[22px] font-bold text-[var(--label)]">Users</h2>
           <p className="mt-2 text-[14px] text-[var(--label-secondary)]">
-            Customers sign in with Google. New accounts start locked. Assign Plus or Premium and staff access in Neon’s public.profiles table.
+            Customers sign in with Google. New accounts start locked. Assign Plus or Premium and staff access in the Firestore profiles collection.
           </p>
         </div>
         {error && <div className="mt-6"><Callout tone="error">{error}</Callout></div>}

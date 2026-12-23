@@ -81,13 +81,14 @@ export const AuthModal: React.FC<{
     setBusy(true);
     setError(null);
     try {
-      const message = await signInWithGoogle();
-      if (message) setError(message);
+      const { signedIn, error: message } = await signInWithGoogle();
+      // Signed in: stay busy until the app replaces this page with their books.
+      if (signedIn) return;
+      setError(message);
     } catch {
       setError('Google sign-in could not start. Please try again.');
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const linkTo = (path: string) => ({

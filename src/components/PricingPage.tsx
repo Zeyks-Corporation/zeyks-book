@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: 'Where are my financial records stored?',
-    a: 'Records live in a managed Neon Postgres database; sign-in is through Google and Neon Auth, and each account only ever sees the books it owns. You can download a JSON snapshot from Settings.',
+    a: 'Records live in Google Cloud Firestore, a managed cloud database; sign-in is with Google through Firebase Authentication, and each account only ever sees the books it owns. You can download a JSON snapshot from Settings.',
   },
   {
     q: 'Is there a free trial or refund policy?',

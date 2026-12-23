@@ -6,7 +6,7 @@
  * secret can forge a signature and mark any amount as paid, so every signing
  * and verification step happens here.
  *
- * Endpoints — every payment route requires a verified Neon Auth JWT
+ * Endpoints — every payment route requires a verified Firebase ID token
  * (`Authorization: Bearer <access token>`; see ./auth.js). There is no public
  * route on this server today. Provider webhooks will be a *separate* mount with
  * their own signature check, because eSewa and Khalti call those without a user
@@ -51,11 +51,16 @@ import { resendService, validateContactSubmission } from './resend.js';
 import {
   authorizeInvoice, authorizeReferences, claimedRefs, requireCaller, warnIfUnconfigured,
 } from './auth.js';
+import { booksHandler } from './books/handler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT ?? 4000);
 const MODE = process.env.PAYMENT_MODE === 'live' ? 'live' : 'sandbox';
+
+// The books, on their own route: an attachment of 2 MB needs a larger body than
+// anything else here, so the wider limit applies to this one path.
+app.post('/api/db', express.json({ limit: '4mb' }), booksHandler);
 
 app.use(express.json({ limit: '256kb' }));
 
@@ -290,9 +295,9 @@ app.post('/api/payments/khalti/lookup', requireCaller, async (req, res) => {
  * The auth-mail and OTP endpoints that used to live below this are gone. They
  * let an unauthenticated caller send branded email to any address with a
  * caller-supplied reset link, and the OTP pair authenticated anyone who typed
- * `123456`. Sign-in now happens through Neon Managed Auth (see
- * src/services/authService.ts). The API verifies Neon Auth JWTs against the
- * branch JWKS and reads payment records from the same Neon Postgres database.
+ * `123456`. Sign-in now happens through Firebase Auth (see
+ * src/services/authService.ts). The API verifies Firebase ID tokens and reads
+ * payment records from the same Firestore database.
  */
 
 app.get('/api/resend/status', (_req, res) => {

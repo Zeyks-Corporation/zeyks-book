@@ -49,11 +49,11 @@ effect on the next page load.
 
 ## Data and privacy
 
-- Business records live in a managed Neon Postgres database, not in the
-  customer's own cloud account.
-- Sign-in is handled by Neon Auth.
+- Business records live in Google Cloud Firestore, a managed cloud
+  database, not in the customer's own cloud account.
+- Sign-in is with a Google account, through Firebase Authentication.
 - Every account sees only the businesses it owns or is a member of; access is
-  enforced in the database, not just in the app.
+  enforced on the server, not just in the app.
 - You can download a full JSON snapshot of your books from Settings.
 - Restoring a backup is not available yet, and automatic backup/recovery
   commitments are not published.

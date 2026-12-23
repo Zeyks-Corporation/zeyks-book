@@ -128,7 +128,7 @@ export const PUBLIC_PAGES: Record<string, PageMetadata> = {
   },
   '/privacy': {
     title: 'Privacy — Zeyks Book',
-    description: 'How Zeyks Book stores accounting records in a managed Neon Postgres database, signs you in through Google and Neon Auth, and handles demo data, downloadable JSON backups, and service providers.',
+    description: 'How Zeyks Book stores accounting records in Google Cloud Firestore, signs you in with Google through Firebase Authentication, and handles demo data, downloadable JSON backups, and service providers.',
     path: '/privacy',
     indexable: true,
   },

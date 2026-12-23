@@ -17,7 +17,7 @@ import type {
   InventoryItem, InventoryMovement, InventoryStockRow,
   InventoryMovementReason,
 } from '../types';
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -118,7 +118,7 @@ function movementFromRow(r: RawMovement): InventoryMovement {
 export async function listInventoryItems(
   businessId: string, opts: { includeArchived?: boolean } = {},
 ): Promise<{ items: InventoryItem[]; error: string | null }> {
-  let q = supabase.from('inventory_items').select('*')
+  let q = cloud.from('inventory_items').select('*')
     .eq('business_id', businessId)
     .order('name', { ascending: true });
   if (!opts.includeArchived) q = q.eq('is_active', true);
@@ -130,7 +130,7 @@ export async function listInventoryItems(
 export async function listStockRows(
   businessId: string, opts: { includeArchived?: boolean } = {},
 ): Promise<{ rows: InventoryStockRow[]; error: string | null }> {
-  let q = supabase.from('inventory_stock_value').select('*')
+  let q = cloud.from('inventory_stock_value').select('*')
     .eq('business_id', businessId)
     .order('name', { ascending: true });
   if (!opts.includeArchived) q = q.eq('is_active', true);
@@ -142,7 +142,7 @@ export async function listStockRows(
 export async function listMovements(
   businessId: string, opts: { itemId?: string; from?: string; to?: string; limit?: number } = {},
 ): Promise<{ movements: InventoryMovement[]; error: string | null }> {
-  let q = supabase.from('inventory_movements').select('*')
+  let q = cloud.from('inventory_movements').select('*')
     .eq('business_id', businessId)
     .order('movement_date', { ascending: false })
     .order('created_at', { ascending: false });
@@ -171,7 +171,7 @@ export interface ItemDraft {
 export async function createItem(
   businessId: string, draft: ItemDraft,
 ): Promise<{ id: string | null; error: string | null }> {
-  const { data, error } = await supabase.rpc('create_inventory_item', {
+  const { data, error } = await cloud.rpc('create_inventory_item', {
     p_business_id: businessId,
     p_sku: draft.sku,
     p_name: draft.name,
@@ -201,7 +201,7 @@ export async function updateItem(
     p_reorder_qty: patch.reorderQty ?? null,
     p_is_active: patch.isActive ?? null,
   };
-  const { error } = await supabase.rpc('update_inventory_item', args);
+  const { error } = await cloud.rpc('update_inventory_item', args);
   if (error) return { error: error.message };
   return { error: null };
 }
@@ -209,7 +209,7 @@ export async function updateItem(
 export async function archiveItem(
   businessId: string, itemId: string,
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase.rpc('archive_inventory_item', {
+  const { error } = await cloud.rpc('archive_inventory_item', {
     p_business_id: businessId, p_item_id: itemId,
   });
   if (error) return { error: error.message };
@@ -229,7 +229,7 @@ export interface AdjustmentDraft {
 export async function recordAdjustment(
   businessId: string, draft: AdjustmentDraft,
 ): Promise<{ id: string | null; error: string | null }> {
-  const { data, error } = await supabase.rpc('record_inventory_adjustment', {
+  const { data, error } = await cloud.rpc('record_inventory_adjustment', {
     p_business_id: businessId,
     p_item_id: draft.itemId,
     p_date: draft.date,
@@ -246,7 +246,7 @@ export async function recordAdjustment(
 export async function setTrackInventory(
   businessId: string, track: boolean,
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase.rpc('set_business_track_inventory', {
+  const { error } = await cloud.rpc('set_business_track_inventory', {
     p_business_id: businessId, p_track_inventory: track,
   });
   if (error) return { error: error.message };

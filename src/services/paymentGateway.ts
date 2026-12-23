@@ -12,8 +12,8 @@ import {
  * form payload or a redirect URL.
  *
  * Every route on that API requires the signed-in session, so each call carries
- * the caller's Neon Auth JWT as `Authorization: Bearer …`. Identity is never
- * sent as a field: the server verifies the token against the Neon Auth JWKS,
+ * the caller's Firebase ID token as `Authorization: Bearer …`. Identity is never
+ * sent as a field: the server verifies the token with Firebase,
  * and nothing in a request body can override it.
  */
 
@@ -74,7 +74,7 @@ export class GatewayError extends Error {
 /**
  * The `Authorization` header the payment API requires.
  *
- * The token comes from Neon Auth (EdDSA-signed JWT, 15-minute expiry). No
+ * The token comes from Firebase Auth (a signed ID token, one-hour expiry). No
  * session means no header at all — the API then answers 401 and the person is
  * told to sign in, which is more honest than a client-side guess about who
  * they are.

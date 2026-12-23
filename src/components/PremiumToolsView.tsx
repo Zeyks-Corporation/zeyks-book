@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Download, RefreshCw, Upload, Wrench } from 'lucide-react';
 import type { Account, JournalEntry } from '../types';
 import type { Books } from '../state/useBooks';
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 import { todayNpt } from '../lib/nepaliDate';
 import { formatNpr } from '../lib/money';
 import { Button, Callout, Field, inputClass } from './ui';
@@ -107,22 +107,19 @@ export const PremiumToolsView: React.FC<{
     setNotice(null);
     try {
       const [budgetResult, reconResult, lineResult, recurringResult, runResult, attachmentResult, assetResult, depreciationResult] = await Promise.all([
-        supabase.from('budgets').select('*').eq('business_id', businessId).is('archived_at', null).order('period_start', { ascending: false }),
-        supabase.from('bank_reconciliations').select('*').eq('business_id', businessId).order('period_start', { ascending: false }),
-        supabase.from('bank_statement_lines').select('*').eq('business_id', businessId).order('transaction_date', { ascending: false }),
-        supabase.from('recurring_invoice_templates').select('*').eq('business_id', businessId).is('archived_at', null).order('next_run_date'),
-        supabase.from('recurring_invoice_runs').select('*').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
-        supabase.from('document_attachments').select('id,file_name,media_type,byte_size,uploaded_at').eq('business_id', businessId).is('archived_at', null).order('uploaded_at', { ascending: false }),
-        supabase.from('fixed_assets').select('*').eq('business_id', businessId).eq('is_active', true).order('purchase_date', { ascending: false }),
-        supabase.from('fixed_asset_depreciations').select('*').eq('business_id', businessId).order('period_end', { ascending: false }),
+        cloud.from('budgets').select('*').eq('business_id', businessId).is('archived_at', null).order('period_start', { ascending: false }),
+        cloud.from('bank_reconciliations').select('*').eq('business_id', businessId).order('period_start', { ascending: false }),
+        cloud.from('bank_statement_lines').select('*').eq('business_id', businessId).order('transaction_date', { ascending: false }),
+        cloud.from('recurring_invoice_templates').select('*').eq('business_id', businessId).is('archived_at', null).order('next_run_date'),
+        cloud.from('recurring_invoice_runs').select('*').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
+        cloud.from('document_attachments').select('id,file_name,media_type,byte_size,uploaded_at').eq('business_id', businessId).is('archived_at', null).order('uploaded_at', { ascending: false }),
+        cloud.from('fixed_assets').select('*').eq('business_id', businessId).eq('is_active', true).order('purchase_date', { ascending: false }),
+        cloud.from('fixed_asset_depreciations').select('*').eq('business_id', businessId).order('period_end', { ascending: false }),
       ]);
       const firstError = [budgetResult, reconResult, lineResult, recurringResult, runResult, attachmentResult, assetResult, depreciationResult]
         .find((result) => result.error)?.error;
       if (firstError) {
-        const missingModuleSchema = /does not exist|could not find the table|schema cache/i.test(firstError.message);
-        throw new Error(missingModuleSchema
-          ? `Premium tools need database migration 029. ${firstError.message}`
-          : firstError.message);
+        throw new Error(firstError.message);
       }
       setBudgets((budgetResult.data ?? []) as unknown as BudgetRow[]);
       setReconciliations((reconResult.data ?? []) as unknown as ReconciliationRow[]);
@@ -147,7 +144,7 @@ export const PremiumToolsView: React.FC<{
       <div className="flex items-start justify-between gap-4">
         <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)] flex items-center gap-1.5"><Wrench size={12} /> Premium workspace</p>
           <h1 className="mt-1 text-[26px] font-bold">Business tools</h1>
-          <p className="mt-1 max-w-2xl text-[14px] text-[var(--label-secondary)]">Every tool is scoped to this business. New rows are stored in Neon, and posted ledger entries remain immutable.</p></div>
+          <p className="mt-1 max-w-2xl text-[14px] text-[var(--label-secondary)]">Every tool is scoped to this business. New rows are stored in your business database, and posted ledger entries remain immutable.</p></div>
         <button type="button" onClick={() => setReloadKey((key) => key + 1)} disabled={loading} aria-label="Refresh premium tools"
           className="min-h-[44px] min-w-[44px] rounded-full border border-[var(--separator)] flex items-center justify-center disabled:opacity-50"><RefreshCw size={15} /></button>
       </div>
@@ -181,7 +178,7 @@ function BudgetsPanel({ businessId, userId, accounts, entries, rows, readOnly, o
     event.preventDefault();
     if (!userId || !draft.accountId || Number(draft.amount) < 0 || !Number.isFinite(Number(draft.amount))) return;
     setBusy(true);
-    const { error } = await supabase.from('budgets').insert({
+    const { error } = await cloud.from('budgets').insert({
       business_id: businessId, name: draft.name.trim(), account_id: draft.accountId,
       period_start: draft.from, period_end: draft.to, budget_amount: Number(draft.amount), created_by: userId,
     });
@@ -230,7 +227,7 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
   const visibleLines = lines.filter((line) => line.reconciliation_id === selectedId);
   const create = async (event: React.FormEvent) => {
     event.preventDefault(); if (!userId || !accountId) return; setBusy(true);
-    const { data, error } = await supabase.from('bank_reconciliations').insert({
+    const { data, error } = await cloud.from('bank_reconciliations').insert({
       business_id: businessId, account_id: accountId, period_start: from, period_end: to,
       opening_balance: Number(opening), closing_balance: Number(closing), created_by: userId, status: 'OPEN',
     }).select('id').single();
@@ -240,7 +237,7 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
   };
   const addLine = async (event: React.FormEvent) => {
     event.preventDefault(); if (!selected || !userId) return; setBusy(true);
-    const { error } = await supabase.from('bank_statement_lines').insert({
+    const { error } = await cloud.from('bank_statement_lines').insert({
       business_id: businessId, reconciliation_id: selected.id, transaction_date: lineDraft.date,
       description: lineDraft.description.trim(), reference: lineDraft.reference.trim(), amount: Number(lineDraft.amount),
       created_by: userId,
@@ -258,14 +255,14 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
   });
   const updateMatch = async (line: StatementLineRow, status: 'MATCHED' | 'IGNORED', journalEntryId: string | null) => {
     setBusy(true);
-    const { error } = await supabase.from('bank_statement_lines').update({ match_status: status, matched_journal_entry_id: journalEntryId })
+    const { error } = await cloud.from('bank_statement_lines').update({ match_status: status, matched_journal_entry_id: journalEntryId })
       .eq('business_id', businessId).eq('id', line.id);
     setBusy(false);
     if (error) onMessage({ message: error.message, error: true }); else onSaved();
   };
   const finalize = async () => {
     if (!selected) return; setBusy(true);
-    const { error } = await supabase.rpc('finalize_bank_reconciliation', { p_reconciliation_id: selected.id });
+    const { error } = await cloud.rpc('finalize_bank_reconciliation', { p_reconciliation_id: selected.id });
     setBusy(false);
     if (error) onMessage({ message: error.message, error: true }); else { onMessage({ message: 'Reconciliation completed and locked.', error: false }); onSaved(); }
   };
@@ -313,7 +310,7 @@ function RecurringPanel({ businessId, userId, templates, runs, readOnly, onSaved
   const create = async (event: React.FormEvent) => {
     event.preventDefault(); if (!userId) return; setBusyId('create');
     const date = new Date(`${draft.next}T00:00:00Z`);
-    const { error } = await supabase.from('recurring_invoice_templates').insert({
+    const { error } = await cloud.from('recurring_invoice_templates').insert({
       business_id: businessId, customer_name: draft.customer.trim(), description: draft.description.trim(),
       quantity: Number(draft.quantity), unit_price: Number(draft.price), discount: Number(draft.discount),
       cadence: draft.cadence, next_run_date: draft.next, anchor_day: date.getUTCDate(),
@@ -325,7 +322,7 @@ function RecurringPanel({ businessId, userId, templates, runs, readOnly, onSaved
   };
   const generate = async (row: RecurringRow) => {
     setBusyId(row.id);
-    const { data, error } = await supabase.rpc('generate_recurring_invoice', { p_template_id: row.id });
+    const { data, error } = await cloud.rpc('generate_recurring_invoice', { p_template_id: row.id });
     setBusyId('');
     if (error) { onMessage({ message: error.message, error: true }); return; }
     const result = data as { sale_id?: string; next_run_date?: string };
@@ -333,7 +330,7 @@ function RecurringPanel({ businessId, userId, templates, runs, readOnly, onSaved
   };
   const pause = async (row: RecurringRow) => {
     setBusyId(row.id);
-    const { error } = await supabase.from('recurring_invoice_templates').update({ is_active: false }).eq('business_id', businessId).eq('id', row.id);
+    const { error } = await cloud.from('recurring_invoice_templates').update({ is_active: false }).eq('business_id', businessId).eq('id', row.id);
     setBusyId('');
     if (error) onMessage({ message: error.message, error: true }); else onSaved();
   };
@@ -372,7 +369,7 @@ function AttachmentsPanel({ businessId, userId, rows, readOnly, onSaved, onMessa
         reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file);
       });
       const content = dataUrl.split(',')[1]; if (!content) throw new Error('File encoding failed.');
-      const { error } = await supabase.from('document_attachments').insert({
+      const { error } = await cloud.from('document_attachments').insert({
         business_id: businessId, record_type: 'BUSINESS', record_id: null,
         file_name: file.name, media_type: file.type || 'application/octet-stream',
         content_base64: content, byte_size: file.size, uploaded_by: userId,
@@ -383,7 +380,7 @@ function AttachmentsPanel({ businessId, userId, rows, readOnly, onSaved, onMessa
     finally { setBusy(false); event.target.value = ''; }
   };
   const download = async (row: AttachmentRow) => {
-    const { data, error } = await supabase.from('document_attachments').select('content_base64,media_type').eq('business_id', businessId).eq('id', row.id).single();
+    const { data, error } = await cloud.from('document_attachments').select('content_base64,media_type').eq('business_id', businessId).eq('id', row.id).single();
     if (error || !data) { onMessage({ message: error?.message ?? 'Attachment could not be loaded.', error: true }); return; }
     const payload = data as { content_base64: string; media_type: string };
     const bytes = Uint8Array.from(atob(payload.content_base64), (ch) => ch.charCodeAt(0));
@@ -406,7 +403,7 @@ function FixedAssetsPanel({ businessId, userId, accounts, assets, depreciations,
   const [month, setMonth] = useState(todayNpt().slice(0, 7)); const [busyId, setBusyId] = useState('');
   const create = async (event: React.FormEvent) => {
     event.preventDefault(); if (!userId) return; setBusyId('create');
-    const { error } = await supabase.from('fixed_assets').insert({
+    const { error } = await cloud.from('fixed_assets').insert({
       business_id: businessId, name: draft.name.trim(), purchase_date: draft.date, cost: Number(draft.cost),
       salvage_value: Number(draft.salvage), useful_life_months: Number(draft.life), asset_account_id: draft.assetAccount,
       depreciation_expense_account_id: draft.expenseAccount, accumulated_depreciation_account_id: draft.accumAccount,
@@ -416,7 +413,7 @@ function FixedAssetsPanel({ businessId, userId, accounts, assets, depreciations,
   };
   const postDepreciation = async (asset: AssetRow) => {
     setBusyId(asset.id);
-    const { data, error } = await supabase.rpc('post_fixed_asset_depreciation', { p_asset_id: asset.id, p_period_end: lastDayOfMonth(month) });
+    const { data, error } = await cloud.rpc('post_fixed_asset_depreciation', { p_asset_id: asset.id, p_period_end: lastDayOfMonth(month) });
     setBusyId('');
     if (error) onMessage({ message: error.message, error: true }); else { onMessage({ message: `Depreciation posted to the ledger (journal ${String(data).slice(0, 8)}).`, error: false }); onSaved(); }
   };

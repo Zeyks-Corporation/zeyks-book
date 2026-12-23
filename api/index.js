@@ -1,21 +1,17 @@
 /**
  * Vercel Serverless Function entry point for Zeyks Book.
  *
- * Only what the browser cannot do by itself lives here: send the public contact
- * email (the API key must stay server-side) and, when a Node API host is wired
- * up, hand payment routes to the Express app.
+ * Only what the browser cannot do by itself lives here: read and write the
+ * books in Firestore, send the public contact email (the API key must stay
+ * server-side) and, when a Node API host is wired up, hand payment routes to the
+ * Express app.
  *
- * Sign-in and every book read/write go straight from the browser to the Neon
- * Data API and Neon Auth, guarded by row-level security. The legacy session
- * bridge and membership fallbacks that used to live here are gone: they spoke to
- * a retired backend, and the bridge let any unauthenticated caller reset another
- * person's password to a value derived from their email address.
+ * The browser signs in with Firebase Auth and sends its ID token; it has no
+ * direct database access at all (`firestore.rules` refuses every client).
  *
  * The contact rules — bounds, escaping, header flattening — are imported from
  * `server/resend.js` so this function and the Express server cannot drift apart.
  */
-
-import { allowContactRequest } from './rateLimit.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -141,9 +137,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && (matchesPath('/api/contact') || matchesPath('/contact'))) {
       let allowed;
       try {
+        const { allowContactRequest } = await import('./rateLimit.js');
         allowed = await allowContactRequest(req);
       } catch {
-        console.error('[contact] shared Neon rate limiter unavailable.');
+        console.error('[contact] shared rate limiter unavailable.');
         return sendJson(res, 503, { error: 'Contact service is temporarily unavailable.' });
       }
       if (!allowed) {
@@ -170,7 +167,14 @@ export default async function handler(req, res) {
       }
     }
 
-    // 3. Payment routes belong to the Express app, which needs a Node host.
+    // 3. The books. The token is verified before anything is read.
+    if (req.method === 'POST' && (matchesPath('/api/db') || matchesPath('/db'))) {
+      const { booksHandler } = await import('../server/books/handler.js');
+      req.body = await parseBody(req);
+      return booksHandler(req, res);
+    }
+
+    // 4. Payment routes belong to the Express app, which needs a Node host.
     if (matchesPath('/api/payments') || matchesPath('/payments')) {
       req.url = url;
       try {

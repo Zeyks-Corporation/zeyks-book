@@ -1,12 +1,11 @@
 /**
  * Business lifecycle service — onboarding, memberships, and settings.
  *
- * All calls go through the Neon Data API. Identity comes from Neon Auth (the
- * supabase client's auth header carries the JWT); there is no separate
- * session-sync step.
+ * All calls go through our own API. Identity comes from Firebase Auth (each
+ * request carries the ID token); there is no separate session-sync step.
  */
 
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 import type { BusinessProfile } from '../types';
 import type { DbBusiness, BusinessSettingsPatch } from '../lib/dbTypes';
 import { toBusinessProfile, toBusinessUpdate } from '../lib/dbTypes';
@@ -26,7 +25,7 @@ export async function getMyMemberships(): Promise<{
   error: string | null;
 }> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cloud
       .from('business_memberships')
       .select('business_id, user_id, role, created_at');
 
@@ -57,7 +56,7 @@ export async function getBusiness(
   businessId: string,
 ): Promise<{ business: BusinessProfile | null; error: string | null }> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cloud
       .from('businesses')
       .select('*')
       .eq('id', businessId)
@@ -87,7 +86,7 @@ export async function updateBusiness(
   patch: BusinessSettingsPatch,
 ): Promise<{ business: BusinessProfile | null; error: string | null }> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cloud
       .from('businesses')
       .update(toBusinessUpdate(patch))
       .eq('id', businessId)
@@ -132,7 +131,7 @@ export async function createBusiness(
   params: CreateBusinessParams,
 ): Promise<{ business: BusinessProfile | null; error: string | null }> {
   try {
-    const { data, error } = await supabase.rpc('create_business', {
+    const { data, error } = await cloud.rpc('create_business', {
       p_business_name: params.businessName,
       p_owner_name: params.ownerName ?? '',
       p_email: params.email ?? '',

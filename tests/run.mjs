@@ -197,7 +197,7 @@ const {
 } = gatewayStateMod;
 const {
   SIGN_OUT_HINTS, SIGN_OUT_LABELS, isCurrentEpoch, nextEpoch, ownProfileRow,
-  resolveSignInHandoff, resolveSignOutOutcome, signOutScope,
+  resolveSignOutOutcome, signOutScope,
 } = sessionMod;
 const { redact, redactDetail } = redactMod;
 const {
@@ -848,12 +848,15 @@ test('browser code only reads VITE_ public configuration', () => {
   assertEqual(offenders.length, 0, `server-side config in browser code: ${offenders.join(', ')}`);
 });
 
-test('the browser code imports no Firebase or Supabase SDK and names no legacy config', () => {
-  assert(!existsSync(path.join(root, 'src/lib/firebase.ts')), 'the Firebase client module is gone');
+test('the browser uses Firebase for sign-in only, never for the database', () => {
   for (const f of srcFiles) {
-    assert(!/from ['"]firebase\b/.test(f.text), `${f.rel} still imports the Firebase SDK`);
-    assert(!/from ['"]@supabase\//.test(f.text), `${f.rel} still imports the Supabase SDK`);
-    assert(!/VITE_FIREBASE|VITE_SUPABASE/.test(f.text), `${f.rel} names retired deployment config`);
+    assert(!/from ['"]@supabase\/|from ['"]@neondatabase\//.test(f.text), `${f.rel} still imports a retired SDK`);
+    assert(!/VITE_SUPABASE|VITE_NEON/.test(f.text), `${f.rel} names retired deployment config`);
+    for (const m of f.text.matchAll(/(?:from|import\() ?['"](firebase[^'"]*)['"]/g)) {
+      assert(['firebase/app', 'firebase/auth'].includes(m[1]),
+        `${f.rel} imports ${m[1]}: books are reached through /api/db only`);
+      assert(/src\/(lib\/firebase|services\/authService)\.ts$/.test(f.rel), `${f.rel} bypasses the shared client`);
+    }
   }
 });
 
@@ -3628,7 +3631,7 @@ test('signing out ends this device by default, never the account by accident', (
 });
 
 test('sign-out ends this device only and never asks the provider to revoke globally', () => {
-  // Neon Auth sign-out clears the current session; other devices' tokens expire
+  // An ordinary sign-out clears the current session; other devices' tokens expire
   // on their own. A call site that forced a global revoke would kill the
   // phone's session from the PC without the person ever asking for that.
   const offenders = [];
@@ -3639,7 +3642,8 @@ test('sign-out ends this device only and never asks the provider to revoke globa
   }
   assertEqual(offenders.length, 0, `global sign-out call found: ${offenders.join(', ')}`);
   const auth = srcFiles.find((f) => f.rel.endsWith('src/services/authService.ts'));
-  assert(/single-device/.test(auth.text), 'the sign-out policy states what Neon guarantees');
+  assert(/signOutScope\(kind\) === 'global'[\s\S]{0,80}rpc\('sign_out_everywhere'\)/.test(auth.text),
+    'other devices are signed out only when that was asked for');
 });
 
 test('a clean sign-out reports success and no error', () => {
@@ -3672,52 +3676,22 @@ test('a session that survived prefers the local attempt\'s error', () => {
   assertEqual(outcome.error, 'storage is blocked');
 });
 
-test('a sign-in starts unless the browser is provably still held by another session', () => {
-  // Unreachable server: nothing to clear, and the redirect reports its own
-  // failure. Refusing here would lock a person out of a stalled network.
-  assertEqual(resolveSignInHandoff({ reachable: false, hadSession: false, signOutError: null }).proceed, true);
-  // Nobody home: the ordinary case.
-  assertEqual(resolveSignInHandoff({ reachable: true, hadSession: false, signOutError: null }).proceed, true);
-  // Somebody was there and is gone now.
-  assertEqual(resolveSignInHandoff({ reachable: true, hadSession: true, signOutError: null }).proceed, true);
-  // The one case that must not proceed: starting over a live session is
-  // answered by that session, so the person gets the account they were leaving.
-  const held = resolveSignInHandoff({
-    reachable: true, hadSession: true, signOutError: 'revoke failed',
-  });
-  assertEqual(held.proceed, false);
-  assert(/still signed in/i.test(held.error), 'and the reason must name the live session');
-});
-
-test('a fresh sign-in releases whatever session the browser still holds', () => {
+test('a sign-in always asks which Google account, straight from the click', () => {
   const auth = withoutComments(srcFiles.find((f) => f.rel.endsWith('src/services/authService.ts')).text);
-  const signInAt = auth.indexOf('export async function signInWithEmail');
-  assert(signInAt > -1, "the sign-in entry point is signInWithEmail()");
-  const body = auth.slice(signInAt, auth.indexOf('export async function', signInAt + 10));
-  const password = body.indexOf('signInWithPassword');
-  const stale = body.indexOf('inspectStaleSession()');
-  assert(stale > -1 && password > -1 && stale < password,
-    'the stale-session check must run before the credentials are sent, not after it');
-  const inspect = auth.slice(
-    auth.indexOf('async function inspectStaleSession'), signInAt);
-  assert(/getSession\(\{ forceFetch: true \}\)/.test(inspect),
-    "the check must ask the server, not the SDK's in-memory session cache");
-  // The person typed an email and a password; the identity the screen is handed
-  // has to be the session the server just granted, not a cached one.
-  assert(body.indexOf('await getSession()') > password,
-    'the signed-in user is re-read from the server after the password check');
-  assert(!/signInWithOAuth/.test(body), 'no OAuth hand-off is left in the sign-in path');
+  const body = auth.slice(auth.indexOf('export async function signInWithGoogle'), auth.indexOf('export async function signOut'));
+  assert(/prompt: 'select_account'/.test(body), 'a shared computer must not reuse the last Google account');
+  assert(body.indexOf('await ') === body.indexOf('await signInWithPopup('),
+    'nothing may be awaited before the window opens, or the browser blocks it');
+  assert(!/signInWithEmail|signInWithPassword/.test(auth), 'Google is the only way in');
 });
 
-test('sign-out is believed only after the server agrees the session is gone', () => {
+test('sign-out is believed only after the browser has let go of the session', () => {
   const auth = withoutComments(srcFiles.find((f) => f.rel.endsWith('src/services/authService.ts')).text);
   const signOut = auth.slice(auth.indexOf('export async function signOut'), auth.indexOf('export async function getSession'));
-  const revoke = signOut.indexOf('supabase.auth.signOut()');
-  const verify = signOut.indexOf('sessionAfterExit()');
-  assert(revoke > -1 && verify > revoke,
-    'the library\'s own answer cannot confirm this browser gave the session up');
-  assert(/sessionCleared: !stillHeld/.test(signOut),
-    'the reported outcome must come from that verification, not from a constant');
+  assert(signOut.indexOf('endSession(auth)') > signOut.indexOf("rpc('sign_out_everywhere')"),
+    'the other devices are revoked while this session can still ask for it');
+  assert(/sessionCleared: auth\.currentUser === null/.test(signOut),
+    'the reported outcome must come from the live session, not from a constant');
 });
 
 test('whose books these are is visible from every screen of the app', () => {
@@ -3765,14 +3739,14 @@ test('a profile row is only used when it belongs to the signed-in user', () => {
 });
 
 test('the profile read is scoped to the signed-in id', () => {
-  const neonSrc = srcFiles.find((f) => f.rel.endsWith('src/lib/neon.ts'));
-  assert(neonSrc, 'neon.ts not found');
-  const read = neonSrc.text.slice(neonSrc.text.indexOf('export async function fetchMyProfile'));
+  const clientSrc = srcFiles.find((f) => f.rel.endsWith('src/lib/firebase.ts'));
+  assert(clientSrc, 'firebase.ts not found');
+  const read = clientSrc.text.slice(clientSrc.text.indexOf('export async function fetchMyProfile'));
   assert(/fetchMyProfile\(\s*\n?\s*userId: string/.test(read),
     'fetchMyProfile must be given the signed-in user id');
   assert(/\.eq\('id', userId\)/.test(read),
-    'and must filter profiles by it: an admin passes profiles_select_admin, so an '
-    + 'unscoped read would match every profile in the database');
+    'and must filter profiles by it: staff may read every profile, so an '
+    + 'unscoped read could answer with somebody else');
 
   const authSrc = srcFiles.find((f) => f.rel.endsWith('src/services/authService.ts'));
   assert(/getProfile\(userId: string\)/.test(authSrc.text),
@@ -3782,23 +3756,12 @@ test('the profile read is scoped to the signed-in id', () => {
     'and every profile row must pass the ownership guard before it reaches the UI');
 });
 
-/*
- * Measured on production with one valid token: 22 of 40 parallel requests for
- * the same table answered `200 []`, and 40 sequential requests were correct
- * every time. Row-level security filters instead of rejecting, so that answer
- * is indistinguishable from an empty book — which is why the client queues its
- * own reads and refuses to believe an empty chart of accounts.
- */
-test('every data-api request goes through one queue and never the http cache', () => {
-  const neon = srcFiles.find((f) => f.rel.endsWith('src/lib/neon.ts'));
-  assert(neon, 'neon.ts not found');
-  assert(/dataApi: \{ options: \{ global: \{ fetch: dataApiFetch \} \} \}/.test(neon.text),
-    'the client must route all data traffic through the shared fetch');
-  assert(/queueTail\.then\(\(\) => fetch\(input, \{ \.\.\.init, cache: 'no-store' \}\)\)/.test(neon.text),
-    'one request at a time, never cached');
-  assert(/queueTail = request\.then\(\(\) => undefined, \(\) => undefined\)/.test(neon.text),
-    'a failed request must release the queue rather than stall every later read');
-  assert(!/Promise\.all\(\[fetch\(/.test(neon.text), 'no side-channel that bypasses the queue');
+test('reads asked for together travel together and never through the http cache', () => {
+  const client = srcFiles.find((f) => f.rel.endsWith('src/lib/firebase.ts'));
+  assertEqual(client.text.match(/\bfetch\(/g).length, 1, 'one place talks to the books API');
+  assert(/cache: 'no-store'/.test(client.text), 'an account\u2019s books must never come from a cache');
+  assert(/Authorization: `Bearer \$\{token\}`/.test(client.text), 'every request carries the ID token');
+  assert(/status === 401 && !freshToken/.test(client.text), 'and an expired one is renewed once, not in a loop');
 });
 
 test('an empty chart of accounts is reported as a failed load, not as empty books', () => {
@@ -3993,8 +3956,8 @@ test('asynchronous tests are awaited by the harness', async () => {
 
 const readProjectFile = (rel) => readFileSync(path.join(root, rel), 'utf8');
 
-/** Tracked config values: the Neon client config is public by design. */
-const PUBLIC_CONFIG_KEYS = ['VITE_NEON_URL'];
+/** Tracked config values: the Firebase web config is public by design. */
+const PUBLIC_CONFIG_KEYS = ['VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_AUTH_DOMAIN'];
 
 test('the client config template lists only public identifiers', () => {
   const template = readProjectFile('.env.example');
@@ -4002,15 +3965,17 @@ test('the client config template lists only public identifiers', () => {
     assert(template.includes(key), `template must document ${key}`);
   }
   const legacyP = Buffer.from('U1VQQUJBU0U=', 'base64').toString(); assert(!new RegExp(legacyP, 'i').test(template), 'no legacy backend value may remain in the template');
-  const legacyF = Buffer.from('RklSRUJBU0U=', 'base64').toString(); assert(!new RegExp(legacyF, 'i').test(template), 'no retired sign-in provider config may remain in the template');
+  assert(!/NEON|DATABASE_URL/.test(template), 'no retired database config may remain in the template');
 });
 
-test('the browser Neon client refuses to start without its config', () => {
-  const client = readProjectFile('src/lib/neon.ts');
-  assert(/VITE_NEON_URL is required/.test(client), 'a missing value stops the app with instructions');
+test('the server refuses to start its database without its key, and the key stays there', () => {
+  const admin = readProjectFile('server/firebaseAdmin.js');
+  assert(/FIREBASE_SERVICE_ACCOUNT is required/.test(admin), 'a missing key stops with instructions');
+  assert(/emulator settings are not allowed on a deployment/.test(admin),
+    'the emulator accepts unsigned tokens, so a deployment must refuse it');
   for (const f of srcFiles) {
-    assert(!/from ['"]@neondatabase\/neon-js['"]/.test(f.text) || f.rel.endsWith('src/lib/neon.ts'),
-      `${f.rel} builds its own client, bypassing the singleton`);
+    assert(!/FIREBASE_SERVICE_ACCOUNT|firebase-admin|private_key/.test(withoutComments(f.text)),
+      `${f.rel} reaches for the server key`);
   }
 });
 
@@ -4122,12 +4087,12 @@ if (!existsSync(distDir) || serverSecrets.length === 0) {
 
 test('.env.example is a template: placeholders only, no live value', () => {
   const text = readProjectFile('.env.example');
-  assert(/VITE_NEON_URL/.test(text), 'the browser Neon URL must be documented');
-  assert(/Vercel/.test(text) && /Production/.test(text), 'the template must describe deployment use');
+  assert(/FIREBASE_SERVICE_ACCOUNT/.test(text), 'the one required server secret is documented');
+  assert(/never prefix it with VITE_/.test(text), 'and so is where it must not go');
   assert(/RESEND_API_KEY/.test(text), 'optional server secret is documented');
   const active = text.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('#'));
-  assertEqual(active.length, 1, 'only the public Neon URL may be filled in');
-  assert(/^VITE_NEON_URL=https:\/\//.test(active[0]), 'the active value must be a public HTTPS URL');
+  assertEqual(active.length, 0, 'nothing may be filled in');
+  assert(!/BEGIN PRIVATE KEY/.test(text), 'no key material in the template');
 });
 
 test('.gitignore keeps the environment, the dependencies and the build out', () => {
@@ -4163,19 +4128,20 @@ if (!tracked) {
   });
 }
 
-test('the Neon client library and config are structured correctly', () => {
-  const neonLib = readProjectFile('src/lib/neon.ts');
-  assert(neonLib.includes('@neondatabase/neon-js'), 'the Neon SDK is the only client');
-  assert(neonLib.includes('createClient'), 'a single client is created');
-  assert(neonLib.includes('VITE_NEON_URL'), 'the client reads the Neon URL');
-  assert(neonLib.includes('SupabaseAuthAdapter'), 'the Supabase-shaped auth adapter is wired');
+test('sign-in frames are not loaded until somebody signs in', () => {
+  const client = withoutComments(readProjectFile('src/lib/firebase.ts'));
+  assert(/initializeAuth\(/.test(client), 'one auth client is created');
+  assert(!/getAuth\(|browserPopupRedirectResolver/.test(client),
+    'the popup machinery belongs to signInWithGoogle, not to every public page');
+  assert(!/getAnalytics|firebase\/analytics/.test(srcFiles.map((f) => f.text).join('\n')),
+    'the privacy page promises no such tracking');
 });
 
-test('Firestore security rules enforce authorization and immutability', () => {
-  const rules = readProjectFile('firestore.rules');
-  assert(rules.includes('request.auth != null'), 'Requires authentication');
-  assert(rules.includes('journal_entries'), 'Defines journal_entries rules');
-  assert(/allow update, delete:\s*if false;/.test(rules), 'Enforces journal entry immutability');
+test('Firestore refuses every browser: the API is the only door', () => {
+  const rules = withoutComments(readProjectFile('firestore.rules'));
+  const allows = rules.match(/allow [^;]+;/g) ?? [];
+  assertEqual(allows.join(' '), 'allow read, write: if false;', 'one rule, and it refuses');
+  assert(/match \/\{document=\*\*\}/.test(rules), 'it covers every document');
 });
 
 /* ---------------------------------------------------------------------- */
@@ -4274,27 +4240,23 @@ test('a rejection never echoes the token, and carries no detail beyond the sente
 /* ---- the middleware, without a network ---------------------------------- */
 
 test('the API fails closed when it cannot verify a session', async () => {
-  const oldDatabaseUrl = process.env.DATABASE_URL;
-  const oldNeonUrl = process.env.VITE_NEON_URL;
+  const old = process.env.FIREBASE_SERVICE_ACCOUNT;
   try {
-    delete process.env.DATABASE_URL;
-    assertEqual(authConfigured(), false, 'missing server database configuration fails closed');
-    process.env.DATABASE_URL = 'postgresql://test:test@localhost/test';
-    process.env.VITE_NEON_URL = 'https://example.neon.tech/neondb';
-    assertEqual(authConfigured(), true, 'Neon server auth configuration is recognized');
+    delete process.env.FIREBASE_SERVICE_ACCOUNT;
+    assertEqual(authConfigured(), false, 'a missing service account fails closed');
+    const { answerBooks } = await import('../server/books/handler.js');
+    assertEqual((await answerBooks('Bearer abc', { ops: [] })).status, 503, 'and the books answer nothing');
+    process.env.FIREBASE_SERVICE_ACCOUNT = '{}';
+    assertEqual(authConfigured(), true, 'server configuration is recognized');
   } finally {
-    if (oldDatabaseUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = oldDatabaseUrl;
-    if (oldNeonUrl === undefined) delete process.env.VITE_NEON_URL;
-    else process.env.VITE_NEON_URL = oldNeonUrl;
+    if (old === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT;
+    else process.env.FIREBASE_SERVICE_ACCOUNT = old;
   }
 });
 
 test('an unverifiable request is refused before any session check', async () => {
-  const oldDatabaseUrl = process.env.DATABASE_URL;
-  const oldNeonUrl = process.env.VITE_NEON_URL;
-  process.env.DATABASE_URL = 'postgresql://test:test@localhost/test';
-  process.env.VITE_NEON_URL = 'https://example.neon.tech/neondb';
+  const old = process.env.FIREBASE_SERVICE_ACCOUNT;
+  process.env.FIREBASE_SERVICE_ACCOUNT = '{}';
   try {
     for (const header of [undefined, 'Token abc', 'Bearer', 'Bearer  ']) {
       let nexted = false;
@@ -4304,10 +4266,8 @@ test('an unverifiable request is refused before any session check', async () => 
       assertEqual(nexted, false, `let ${JSON.stringify(header)} through`);
     }
   } finally {
-    if (oldDatabaseUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = oldDatabaseUrl;
-    if (oldNeonUrl === undefined) delete process.env.VITE_NEON_URL;
-    else process.env.VITE_NEON_URL = oldNeonUrl;
+    if (old === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT;
+    else process.env.FIREBASE_SERVICE_ACCOUNT = old;
   }
 });
 
@@ -4426,14 +4386,50 @@ test('no payment route reads an identity, role or tenant from the request body',
     'the auth boundary must never read the body it is judging');
 });
 
-test('the server authorizes with Neon Auth JWT verification', () => {
-  const auth = readProjectFile('server/auth.js');
-  assert(/jwtVerify\(token, remoteJwks\(\), \{ algorithms: \['EdDSA'\] \}\)/.test(auth), 'Neon Auth signature and algorithm are verified');
-  assert(/createRemoteJWKSet/.test(auth), 'signing keys come from Neon Auth JWKS');
-  assert(/verifyCallerToken/.test(auth), 'verifyCallerToken function present');
+test('server money math is exact and rounds half away from zero', async () => {
+  const { Decimal, taxOnNet, rupees } = await import('../server/books/decimal.js');
+  assertEqual(rupees(Decimal.parse('10.005').cents()), 10.01);
+  assertEqual(rupees(Decimal.parse(0.1).plus(Decimal.parse(0.2)).cents()), 0.3);
+  assertEqual(rupees(Decimal.parse('1.125').times(Decimal.parse('99.99')).cents()), 112.49);
+  assert(typeof taxOnNet === 'function');
 });
 
-test('payment ownership is checked through Neon Postgres without API-side writes', () => {
+test('a recurring invoice keeps its day, or uses the last day of a short month', async () => {
+  const { nextRun } = await import('../server/books/premium.js');
+  assertEqual(nextRun('2027-01-31', 'MONTHLY', 31), '2027-02-28');
+  assertEqual(nextRun('2027-02-28', 'MONTHLY', 31), '2027-03-31');
+  assertEqual(nextRun('2026-12-15', 'QUARTERLY', 15), '2027-03-15');
+  assertEqual(nextRun('2028-02-29', 'YEARLY', 29), '2029-02-28');
+  assertEqual(nextRun('2026-12-28', 'WEEKLY', 28), '2027-01-04');
+});
+
+test('only listed tables and actions exist on the books endpoint', () => {
+  const tables = readProjectFile('server/books/tables.js');
+  const handler = readProjectFile('server/books/handler.js');
+  assert(/Object\.hasOwn\(TABLES, op\.table\)/.test(tables) && /Object\.hasOwn\(INSERTS, op\.table\)/.test(tables));
+  assert(/Object\.hasOwn\(ACTIONS, op\.name\)/.test(handler));
+  const inserts = tables.slice(tables.indexOf('const INSERTS'), tables.indexOf('function contextFor'));
+  for (const posted of ['sales', 'purchases', 'expenses', 'payments', 'journal_entries', 'profiles', 'business_memberships']) {
+    assert(!new RegExp(`^  ${posted}:`, 'm').test(inserts), `${posted} must only be written by the posting rules`);
+  }
+});
+
+test('a profile that could not be read shows the reason, not a new-account claim', () => {
+  const client = readProjectFile('src/lib/firebase.ts');
+  const read = client.slice(client.indexOf('export async function fetchMyProfile'));
+  assert(/code === 'PGRST116'\) return null;\s*if \(error\) throw new Error\(error\.message\)/.test(read),
+    'only a missing profile is null; every other failure keeps the server sentence');
+});
+
+test('the server takes identity from a verified Firebase ID token', () => {
+  assert(/verifyIdToken\(token\)/.test(readProjectFile('server/firebaseAdmin.js')), 'the signature is checked');
+  assert(/await verifyIdentity\(parsed\.token\)/.test(readProjectFile('server/auth.js')), 'on the payment routes');
+  const handler = withoutComments(readProjectFile('server/books/handler.js'));
+  assert(handler.indexOf('verifyIdentity(') < handler.indexOf('runReads(db, caller'), 'and before any book is read');
+  assert(!/body\??\.(?:uid|user|email|role)/.test(handler), 'the body cannot name a person');
+});
+
+test('payment ownership is checked on the server without API-side writes', () => {
   const auth = readProjectFile('server/auth.js');
   const code = withoutComments(auth);
   assert(!/\.(insert|update|upsert|delete)\(/.test(code), 'the API never writes a document itself');
@@ -4590,7 +4586,7 @@ test('no credential is committed as a server-side fallback', () => {
   const JWT = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/;
   const offenders = [];
   for (const rel of ['api/index.js', 'server/index.js', 'server/auth.js', 'server/resend.js',
-    'server/esewa.js', 'server/khalti.js', 'server/verification.js', 'src/lib/neon.ts']) {
+    'server/esewa.js', 'server/khalti.js', 'server/verification.js', 'server/firebaseAdmin.js', 'server/books/handler.js', 'src/lib/firebase.ts', 'src/lib/firebaseConfig.ts']) {
     const text = readProjectFile(rel);
     if (JWT.test(text)) offenders.push(`${rel}: a JWT literal`);
     if (/https:\/\/[a-z0-9]+\.supabase\.co/.test(text)) offenders.push(`${rel}: a Supabase host`);
@@ -5611,9 +5607,9 @@ test('AuthModal still leaves through authService and has no legacy-auth back doo
 
 test('a password sign-in in this tab still loads that person’s books', () => {
   // OAuth used to end in a page load, which re-ran the boot session read.
-  // Password sign-in resolves in the same tab, and the Neon adapter's
-  // onAuthStateChange ignores its own tab's broadcasts — so waiting for an
-  // event here would leave the screen authenticated with nothing behind it.
+  // Password sign-in resolves in the same tab, and and the
+  // first onAuthStateChange event may already be spent — so waiting for an
+  // event here could leave the screen authenticated with nothing behind it.
   const app = withoutComments(srcFiles.find((f) => f.rel.endsWith('src/App.tsx')).text);
   const handler = app.slice(app.indexOf('const handleSignedIn'),
     app.indexOf('const handleOnboardingComplete'));
@@ -5906,8 +5902,8 @@ test('the published plans are the plans the app actually enforces', () => {
   for (const [name, text] of crawlerCopy) {
     assert(!/NPR 999|999 per month|one plan/iu.test(text),
       `${name} still advertises a single NPR 999 plan`);
-    assert(!/Supabase|Firebase/iu.test(text),
-      `${name} still names the retired providers; records are on Neon`);
+    assert(!/Supabase|Neon\b|Postgres/iu.test(text),
+      `${name} still names the retired providers; records are on Firebase`);
     assert(!/https:\/\/zeyksbook\.app/u.test(text),
       `${name} canonicalises on the apex, which answers 308`);
   }
@@ -6671,12 +6667,6 @@ test('VAT return shows correct figures for demo dataset (output VAT 5,200, input
   assertEqual(vatReport.netCreditCarriedForward, 3250, 'Net VAT credit should be 3,250');
 });
 
-test('Firestore security rules exist and enforce user isolation and journal immutability', () => {
-  const rules = readProjectFile('firestore.rules');
-  assert(rules.includes('request.auth != null'), 'auth check required');
-  assert(rules.includes('journal_entries'), 'journal_entries rules present');
-  assert(/allow update, delete:\s*if false;/.test(rules), 'journal immutability enforced');
-});
 
 console.log('\n=== Inventory aggregation (Stage 21) ===');
 
@@ -7024,22 +7014,10 @@ test('the privilege safety net lists the new function and nothing more', () => {
     'and it must still fail the migration when something else is executable');
 });
 
-test('an account is created through the admin API, never through public sign-up', () => {
-  const lib = withoutComments(readProjectFile('src/lib/neon.ts'));
-  const create = lib.slice(lib.indexOf('async function createAuthUser'));
-  assert(/\/admin\/create-user/.test(create), 'the admin endpoint is the only creator');
-  assert(/credentials: 'include'/.test(create),
-    'the admin session cookie is the whole authorisation of this call');
-  assert(/cache: 'no-store'/.test(create), 'a created account must not come from the HTTP cache');
-  assert(/\.neonauth\./.test(lib.slice(lib.indexOf('function authBaseUrl'), lib.indexOf('createAuthUser'))),
-    'the auth host is derived from the database URL the SDK already uses');
-  assert(!/VITE_NEON_AUTH_URL/.test(lib),
-    'a second auth URL could point the admin call at a different endpoint than the session');
-  // Nothing in the client may reach the public sign-up path.
+test('nothing in the client reaches a public password sign-up', () => {
   for (const file of srcFiles) {
-    const text = withoutComments(file.text);
-    assert(!/sign-up\/email|auth\.signUp\(|signUp\.email\(/.test(text),
-      `${file.rel} reaches public sign-up`);
+    assert(!/createUserWithEmailAndPassword|signInWithEmailAndPassword|signInAnonymously|auth\.signUp\(/
+      .test(withoutComments(file.text)), `${file.rel} reaches a second way in`);
   }
 });
 

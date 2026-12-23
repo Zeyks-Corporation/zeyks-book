@@ -842,7 +842,7 @@ export function useBooks() {
   }, [setBooksMode]);
 
   /**
-   * Persist business settings through Postgres (RLS enforces OWNER).
+   * Persist business settings through the API (which enforces OWNER).
    *
    * The database row returned by the update becomes the canonical state, so a
    * rejected write (for example a non-owner) never leaves the UI claiming the

@@ -1,4 +1,4 @@
-import { supabase } from '../lib/neon';
+import { cloud } from '../lib/firebase';
 import { toAccount } from '../lib/dbTypes';
 import type { Account } from '../types';
 
@@ -7,7 +7,7 @@ export async function createAccount(
   businessId: string,
   draft: Pick<Account, 'code' | 'name' | 'type' | 'description'>,
 ): Promise<Account> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('accounts')
     .insert({
       business_id: businessId,
@@ -24,7 +24,7 @@ export async function createAccount(
 
 /** Archive an account; RLS and the database trigger validate access and balance. */
 export async function archiveAccount(businessId: string, accountId: string): Promise<Account> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('accounts')
     .update({ is_active: false })
     .eq('business_id', businessId)
@@ -41,7 +41,7 @@ export async function updateAccount(
   accountId: string,
   changes: Pick<Account, 'name' | 'description'>,
 ): Promise<Account> {
-  const { data, error } = await supabase
+  const { data, error } = await cloud
     .from('accounts')
     .update({ name: changes.name.trim(), description: changes.description?.trim() || null })
     .eq('business_id', businessId)

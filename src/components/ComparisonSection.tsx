@@ -22,7 +22,7 @@ const ROWS = [
   },
   {
     requirement: 'Data Ownership',
-    zeyks: 'Managed cloud Postgres with account-scoped records',
+    zeyks: 'Managed cloud database with account-scoped records',
     spreadsheets: 'Files and access depend on manual sharing',
     erp: 'Storage terms vary by provider and plan',
   },

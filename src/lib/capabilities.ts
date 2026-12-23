@@ -5,9 +5,9 @@
  * settlements (`post_payment`), voiding (`void_document` for documents,
  * `void_payment` for settlements) and online collection
  * (`initiate_gateway_txn` + `settle_gateway_txn` for eSewa/Khalti) are backed by
- * Neon Postgres RPC functions. Chart-of-accounts writes use the accounts
- * table's column-scoped grants and membership-checked RLS policies. Backup
- * restore has no cloud write path yet.
+ * server actions (server/books). Chart-of-accounts writes go through the same
+ * API, which checks membership and accepts only a few fields. Backup restore
+ * has no cloud write path yet.
  *
  * Gateways being available does NOT mean the browser can post money: the only
  * thing these two RPCs let a member do is record a provider interaction and ask

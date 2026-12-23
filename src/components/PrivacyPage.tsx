@@ -12,17 +12,17 @@ export const PrivacyPage: React.FC<{
       <PageHero
         eyebrow="Data Protection & Privacy"
         title="Know where your accounting data lives."
-        lead="Zeyks Book is a managed cloud app. Business records use Neon Postgres; sign-in uses Neon Auth. Here is what that means in practice."
+        lead="Zeyks Book is a managed cloud app. Business records are kept in Google Cloud Firestore; sign-in uses Firebase Authentication. Here is what that means in practice."
       />
       <div className="mx-auto max-w-5xl space-y-5 bg-transparent px-5 sm:px-8">
         <PageSection heading="1. Data Ownership & Storage Isolation">
           <p>
-            Business records are stored in a managed Neon Postgres database. The app uses PostgreSQL row level security (RLS) to limit access to records based on the signed-in user's business membership. This is cloud storage, not a database hosted in your own account. Sign-in is provided by Neon Auth using Google. Google and Neon Auth process the identity information needed to sign you in. These services are third parties that process information needed to operate the app.
+            Business records are stored in Google Cloud Firestore, a managed cloud database. The database refuses direct access from any browser: every request goes through our server, which checks who is signed in and limits records to that person's business membership. This is cloud storage, not a database hosted in your own account. Sign-in is provided by Firebase Authentication using your Google account. Google processes the identity information needed to sign you in. Google is a third party that processes information needed to operate the app.
           </p>
         </PageSection>
         <PageSection heading="2. Analytics and Third-Party Services">
           <p>
-            The app does not use behavioral ad pixels or session recording tools. Core app functions rely on Neon (database and sign-in), and contact messages are sent through the configured email service. Google Fonts may be contacted to load typefaces. These providers receive the technical information required for their services; review their policies for their handling practices.
+            The app does not use behavioral ad pixels or session recording tools. Core app functions rely on Google Firebase (database and sign-in) and Vercel (hosting and page-view counts), and contact messages are sent through the configured email service. Google Fonts may be contacted to load typefaces. These providers receive the technical information required for their services; review their policies for their handling practices.
           </p>
         </PageSection>
         <PageSection heading="3. Demo Mode & Sample Data">

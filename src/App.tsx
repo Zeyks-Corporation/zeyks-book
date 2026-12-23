@@ -243,7 +243,7 @@ export default function App() {
    */
   const { path, navigate } = useRoute();
   const route = useMemo(() => parseRoute(path), [path]);
-  // Public pages have no account data. Render them while the initial Neon
+  // Public pages have no account data. Render them while the initial Firebase
   // session request runs so auth latency does not hold the landing page or
   // sample demo behind a blank/loading screen.
   const publicRoute = route.kind === 'landing' || route.kind === 'demo'
@@ -408,8 +408,8 @@ export default function App() {
   /**
    * Show the last synced copy at once, while the live books load behind it.
    *
-   * A full load is some fifteen requests that have to run one after another
-   * (see lib/neon.ts), which used to be a blank wait on every refresh. This is
+   * A full load is several requests that depend on each other (profile,
+   * membership, business, books), a wait on every refresh without this. It is
    * only called after the auth server has said who is signed in, and only opens
    * a copy saved for that same person. Returns whether books were shown.
    */
@@ -529,7 +529,7 @@ export default function App() {
     void (async () => {
       const { action, session } = authEvent;
 
-      // The event is the safety net: if Neon ends the session by itself
+      // The event is the safety net: if Firebase ends the session by itself
       // (expiry, revocation elsewhere), the state is cleared the same way as it
       // is for a sign-out the person asked for.
       if (action === 'sign-out') {

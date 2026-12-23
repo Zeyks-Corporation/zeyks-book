@@ -72,7 +72,7 @@ export const AboutPage: React.FC<{
         <div className={PANEL}>
           <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950 sm:text-2xl">Designed with precision</h2>
           <p className="mt-3 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">
-            Zeyks Book stores business records in a managed Neon Postgres database and signs in through Neon Auth with Google. Posted journal entries and settlements follow the app's accounting rules. Downloadable JSON backups are available in Settings; restore and a published recovery guarantee are not available. A4 reports are provided as working documents, and should be reviewed with an accountant before statutory use.
+            Zeyks Book stores business records in Google Cloud Firestore, a managed cloud database, and signs in with Google through Firebase Authentication. Posted journal entries and settlements follow the app's accounting rules. Downloadable JSON backups are available in Settings; restore and a published recovery guarantee are not available. A4 reports are provided as working documents, and should be reviewed with an accountant before statutory use.
           </p>
           <button
             type="button"
