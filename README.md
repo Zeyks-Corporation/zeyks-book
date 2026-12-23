@@ -15,7 +15,7 @@ is addressed here — see `CHANGES` in git history / the original code review
 for the full list if you still have it.
 
 ## Stack
-
+ 
 React 19 + TypeScript + Vite + Tailwind v4 on the frontend. Neon provides
 Managed Better Auth and the Postgres database through its Data API. An optional
 Express API handles contact email and payment gateway calls server-side.
