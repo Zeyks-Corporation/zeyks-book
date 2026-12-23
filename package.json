@@ -19,6 +19,7 @@
     "@neon/config": "^1.8.2",
     "@neon/env": "^1.4.7",
     "@neondatabase/neon-js": "^0.7.0-beta",
+    "@vercel/analytics": "^2.0.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase-admin": "^14.5.0",
