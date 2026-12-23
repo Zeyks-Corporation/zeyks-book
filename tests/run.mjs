@@ -5749,7 +5749,8 @@ test('the deployment serves the shell for real routes and an honest 404 for the 
   const vercel = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assertEqual(vercel.outputDirectory, 'dist');
   assert(/build/.test(vercel.buildCommand), 'the build is Vite’s, not a framework guess');
-  const routes = vercel.routes;
+  // The first route only adds headers and carries on.
+  const routes = vercel.routes.filter((route) => !route.continue);
   assert(Array.isArray(routes) && routes.length >= 3, 'routing is explicit');
   assertEqual(routes[0].handle, 'filesystem',
     'static files win first, so /sitemap.xml and /assets/* are never index.html');
@@ -7093,8 +7094,13 @@ test('the hero runs the real demo, and only our own pages may frame the site', (
   const preview = readProjectFile('src/components/DashboardPreview.tsx');
   assert(/<iframe[\s\S]*?src="\/demo"/.test(preview) && /\{wanted && \(/.test(preview), 'loaded only when asked for');
   const vercel = JSON.parse(readProjectFile('vercel.json'));
-  const frame = vercel.headers.flatMap((rule) => rule.headers).find((header) => header.key === 'X-Frame-Options');
-  assertEqual(frame.value, 'SAMEORIGIN');
+  // Vercel ignores a top-level `headers` beside `routes`, so they are the first route.
+  assert(!vercel.headers, 'no headers where Vercel would drop them');
+  const covers = new RegExp(`^${vercel.routes[0].src}$`);
+  assert(['/', '/demo', '/king', '/api/db', '/assets/a.js'].every((url) => covers.test(url)), 'every page has them');
+  assert(!covers.test('/__/auth/iframe'), 'except the Google sign-in helper, which has to be framed');
+  assertEqual(vercel.routes[0].continue, true, 'and routing carries on after them');
+  assertEqual(vercel.routes[0].headers['X-Frame-Options'], 'SAMEORIGIN');
   assert(/const countedPage = FRAMED \|\|/.test(readProjectFile('src/App.tsx')), 'and it is not counted as a second visit');
 });
 

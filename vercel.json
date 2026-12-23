@@ -3,6 +3,17 @@
   "outputDirectory": "dist",
   "regions": ["bom1"],
   "routes": [
+    {
+      "src": "/((?!__/auth/).*)",
+      "headers": {
+        "Strict-Transport-Security": "max-age=63072000",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      },
+      "continue": true
+    },
     { "handle": "filesystem" },
     { "src": "/__/auth/(.*)", "dest": "https://zeyksbook-main.firebaseapp.com/__/auth/$1" },
     { "src": "/api/(.*)", "dest": "/api/index.js" },
@@ -18,17 +29,5 @@
     { "src": "/bikram-sambat-accounting", "dest": "/bikram-sambat-accounting.html" },
     { "src": "/vat-reporting-nepal", "dest": "/vat-reporting-nepal.html" },
     { "src": "/(.*)", "dest": "/index.html" }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=31536000" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
-      ]
-    }
   ]
 }
