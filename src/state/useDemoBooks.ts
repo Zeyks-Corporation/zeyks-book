@@ -794,6 +794,7 @@ export function useDemoBooks() {
     // The demo books live in memory — there is nothing to fall back to offline.
     offline: false, offlineSavedAt: null,
     loadFromOffline: async () => false,
+    syncing: false,
     balances, integrityIssues, controlIntegrity, receivableByCustomer, payableBySupplier,
     openInvoices, openBills, currentFy, defaultRange, lookup,
     codes: ACCOUNT_CODES,

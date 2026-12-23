@@ -195,7 +195,7 @@ function BudgetsPanel({ businessId, userId, accounts, entries, rows, readOnly, o
     .filter((line) => line.accountId === account.id)
     .reduce((sum, line) => sum + (account.type === 'REVENUE' ? line.credit - line.debit : line.debit - line.credit), 0);
   return <section className="space-y-4"><SectionHeading title="Budgets" detail="Budgets are forecasts. They never create or change ledger entries." />
-    {!readOnly && <form onSubmit={(event) => void save(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4 sm:grid-cols-2">
+    {!readOnly && <form onSubmit={(event) => void save(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-white/90 p-4 sm:grid-cols-2">
       <Field label="Budget name" required>{(id) => <input id={id} className={inputClass} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />}</Field>
       <Field label="Revenue or expense account" required>{(id) => <select id={id} className={inputClass} value={draft.accountId} onChange={(e) => setDraft({ ...draft, accountId: e.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{fieldAccountLabel(account)}</option>)}</select>}</Field>
       <Field label="Period starts" required>{(id) => <input id={id} type="date" className={inputClass} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} required />}</Field>
@@ -207,7 +207,7 @@ function BudgetsPanel({ businessId, userId, accounts, entries, rows, readOnly, o
       const account = accounts.find((item) => item.id === row.account_id);
       const spent = account ? actual(account, row.period_start, row.period_end) : 0;
       const planned = amount(row.budget_amount); const pct = planned > 0 ? Math.min(100, Math.max(0, spent / planned * 100)) : 0;
-      return <article key={row.id} className="rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4">
+      return <article key={row.id} className="rounded-xl border border-[var(--separator)] bg-white/90 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><div><h3 className="font-semibold">{row.name}</h3><p className="text-[12px] text-[var(--label-secondary)]">{account?.name ?? 'Account'} · {row.period_start} – {row.period_end}</p></div><p className="text-[13px]">Actual <strong>{formatNpr(spent, 'NPR')}</strong> / {formatNpr(planned, 'NPR')}</p></div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--fill-secondary)]"><div className={`h-full ${spent > planned ? 'bg-[var(--destructive)]' : 'bg-[var(--accent)]'}`} style={{ width: `${pct}%` }} /></div>
       </article>;
@@ -270,7 +270,7 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
     if (error) onMessage({ message: error.message, error: true }); else { onMessage({ message: 'Reconciliation completed and locked.', error: false }); onSaved(); }
   };
   return <section className="space-y-4"><SectionHeading title="Bank reconciliation" detail="Statement lines are kept. Matches point to existing posted ledger entries; completing a reconciliation freezes the statement." />
-    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4 sm:grid-cols-2">
+    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-white/90 p-4 sm:grid-cols-2">
       <Field label="Cash or bank account">{(id) => <select id={id} className={inputClass} value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{fieldAccountLabel(account)}</option>)}</select>}</Field>
       <Field label="Period begins">{(id) => <input id={id} type="date" className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)} required />}</Field>
       <Field label="Period ends">{(id) => <input id={id} type="date" className={inputClass} min={from} value={to} onChange={(e) => setTo(e.target.value)} required />}</Field>
@@ -281,7 +281,7 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
     {reconciliations.length > 0 && <Field label="Open a saved reconciliation">{(id) => <select id={id} className={inputClass} value={selectedId} onChange={(e) => onSelect(e.target.value)}>{reconciliations.map((row) => <option key={row.id} value={row.id}>{row.period_start} – {row.period_end} · {row.status}</option>)}</select>}</Field>}
     {!selected ? <EmptyRows>No statement period created yet.</EmptyRows> : <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--fill-secondary)] p-3 text-[13px]"><span>{selected.period_start} – {selected.period_end} · {selected.status} · Opening {formatNpr(amount(selected.opening_balance), 'NPR')} · Closing {formatNpr(amount(selected.closing_balance), 'NPR')}</span>{selected.status === 'OPEN' && !readOnly && <Button variant="secondary" onClick={() => void finalize()} disabled={busy}>Finish and lock</Button>}</div>
-      {selected.status === 'OPEN' && !readOnly && <form onSubmit={(event) => void addLine(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4 sm:grid-cols-2">
+      {selected.status === 'OPEN' && !readOnly && <form onSubmit={(event) => void addLine(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-white/90 p-4 sm:grid-cols-2">
         <Field label="Statement date">{(id) => <input id={id} type="date" className={inputClass} min={selected.period_start} max={selected.period_end} value={lineDraft.date} onChange={(e) => setLineDraft({ ...lineDraft, date: e.target.value })} required />}</Field>
         <Field label="Description">{(id) => <input id={id} className={inputClass} value={lineDraft.description} onChange={(e) => setLineDraft({ ...lineDraft, description: e.target.value })} required />}</Field>
         <Field label="Reference (optional)">{(id) => <input id={id} className={inputClass} value={lineDraft.reference} onChange={(e) => setLineDraft({ ...lineDraft, reference: e.target.value })} />}</Field>
@@ -290,7 +290,7 @@ function ReconciliationPanel({ businessId, userId, accounts, entries, reconcilia
       </form>}
       {visibleLines.length === 0 ? <EmptyRows>Add statement lines, then match each to a ledger entry or mark it ignored.</EmptyRows> : <div className="space-y-2">{visibleLines.map((line) => {
         const matches = candidates(line);
-        return <article key={line.id} className="grid gap-2 rounded-lg border border-[var(--separator)] bg-[var(--bg)] p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        return <article key={line.id} className="grid gap-2 rounded-lg border border-[var(--separator)] bg-white/90 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <div><p className="text-[13px] font-semibold">{line.description}</p><p className="text-[12px] text-[var(--label-secondary)]">{line.transaction_date} · {formatNpr(amount(line.amount), 'NPR')} · {line.match_status}</p></div>
           {selected.status === 'OPEN' && !readOnly && line.match_status !== 'MATCHED' && <div className="flex flex-wrap gap-2">
             {matches.map((entry) => <Button key={entry.id} variant="secondary" onClick={() => void updateMatch(line, 'MATCHED', entry.id)} disabled={busy}>
@@ -338,7 +338,7 @@ function RecurringPanel({ businessId, userId, templates, runs, readOnly, onSaved
     if (error) onMessage({ message: error.message, error: true }); else onSaved();
   };
   return <section className="space-y-4"><SectionHeading title="Recurring invoices" detail="Templates do not post automatically. Generate a due invoice when you review it; posting uses the same balanced sale RPC as a regular invoice." />
-    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4 sm:grid-cols-2">
+    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-white/90 p-4 sm:grid-cols-2">
       <Field label="Customer" required>{(id) => <input id={id} className={inputClass} value={draft.customer} onChange={(e) => setDraft({ ...draft, customer: e.target.value })} required />}</Field>
       <Field label="Invoice line description" required>{(id) => <input id={id} className={inputClass} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} required />}</Field>
       <Field label="Quantity">{(id) => <input id={id} type="number" min="0.001" step="0.001" className={inputClass} value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} required />}</Field>
@@ -349,7 +349,7 @@ function RecurringPanel({ businessId, userId, templates, runs, readOnly, onSaved
       <Field label="Payment terms (days)">{(id) => <input id={id} type="number" min="0" max="3650" className={inputClass} value={draft.terms} onChange={(e) => setDraft({ ...draft, terms: e.target.value })} required />}</Field>
       <div className="flex items-end"><Button variant="primary" disabled={busyId === 'create'}>{busyId === 'create' ? 'Saving…' : 'Save schedule'}</Button></div>
     </form>}
-    {templates.length === 0 ? <EmptyRows>No recurring invoice schedules saved.</EmptyRows> : <div className="space-y-2">{templates.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--separator)] bg-[var(--bg)] p-4">
+    {templates.length === 0 ? <EmptyRows>No recurring invoice schedules saved.</EmptyRows> : <div className="space-y-2">{templates.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--separator)] bg-white/90 p-4">
       <div><h3 className="font-semibold">{row.customer_name} · {formatNpr(amount(row.quantity) * amount(row.unit_price) - amount(row.discount), 'NPR')}</h3><p className="text-[12px] text-[var(--label-secondary)]">{row.description} · {row.cadence.toLowerCase()} · next {row.next_run_date} · {row.is_active ? 'active' : 'paused'}</p></div>
       {!readOnly && row.is_active && <div className="flex gap-2"><Button variant="primary" onClick={() => void generate(row)} disabled={busyId === row.id}>{busyId === row.id ? 'Posting…' : 'Generate due invoice'}</Button><Button variant="secondary" onClick={() => void pause(row)} disabled={busyId === row.id}>Pause</Button></div>}
     </article>)}</div>}
@@ -392,7 +392,7 @@ function AttachmentsPanel({ businessId, userId, rows, readOnly, onSaved, onMessa
   };
   return <section className="space-y-4"><SectionHeading title="Supporting files" detail="Files up to 2 MB are stored in the business database with the same business-level access controls. Uploads are retained; there is no delete action." />
     {!readOnly && <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--separator)] bg-[var(--bg)] p-5 text-center text-[13px] text-[var(--label-secondary)]"><Upload size={18} /><span>{busy ? 'Saving file…' : 'Choose a supporting document (2 MB maximum)'}</span><input type="file" className="sr-only" onChange={(event) => void upload(event)} disabled={busy} /></label>}
-    {rows.length === 0 ? <EmptyRows>No attachments saved.</EmptyRows> : <ul className="space-y-2">{rows.map((row) => <li key={row.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--separator)] bg-[var(--bg)] p-3"><div className="min-w-0"><p className="truncate text-[13px] font-semibold">{row.file_name}</p><p className="text-[12px] text-[var(--label-secondary)]">{Math.ceil(row.byte_size / 1024)} KB · {new Date(row.uploaded_at).toLocaleDateString()}</p></div><Button variant="secondary" onClick={() => void download(row)} aria-label={`Download ${row.file_name}`}><Download size={14} /></Button></li>)}</ul>}
+    {rows.length === 0 ? <EmptyRows>No attachments saved.</EmptyRows> : <ul className="space-y-2">{rows.map((row) => <li key={row.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--separator)] bg-white/90 p-3"><div className="min-w-0"><p className="truncate text-[13px] font-semibold">{row.file_name}</p><p className="text-[12px] text-[var(--label-secondary)]">{Math.ceil(row.byte_size / 1024)} KB · {new Date(row.uploaded_at).toLocaleDateString()}</p></div><Button variant="secondary" onClick={() => void download(row)} aria-label={`Download ${row.file_name}`}><Download size={14} /></Button></li>)}</ul>}
   </section>;
 }
 
@@ -421,7 +421,7 @@ function FixedAssetsPanel({ businessId, userId, accounts, assets, depreciations,
     if (error) onMessage({ message: error.message, error: true }); else { onMessage({ message: `Depreciation posted to the ledger (journal ${String(data).slice(0, 8)}).`, error: false }); onSaved(); }
   };
   return <section className="space-y-4"><SectionHeading title="Fixed assets" detail="Asset acquisition stays in the existing purchase or journal workflow. This register posts monthly straight-line depreciation as a balanced journal entry." />
-    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4 sm:grid-cols-2">
+    {!readOnly && <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-xl border border-[var(--separator)] bg-white/90 p-4 sm:grid-cols-2">
       <Field label="Asset name">{(id) => <input id={id} className={inputClass} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />}</Field>
       <Field label="Purchase date">{(id) => <input id={id} type="date" className={inputClass} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} required />}</Field>
       <Field label="Cost (NPR)">{(id) => <input id={id} type="number" min="0.01" step="0.01" className={inputClass} value={draft.cost} onChange={(e) => setDraft({ ...draft, cost: e.target.value })} required />}</Field>
@@ -437,7 +437,7 @@ function FixedAssetsPanel({ businessId, userId, accounts, assets, depreciations,
       const accumulated = rows.reduce((sum, entry) => sum + amount(entry.amount), 0);
       const depreciable = Math.max(0, amount(asset.cost) - amount(asset.salvage_value));
       const monthly = Math.min(Math.round(depreciable / asset.useful_life_months * 100) / 100, depreciable - accumulated);
-      return <article key={asset.id} className="rounded-xl border border-[var(--separator)] bg-[var(--bg)] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{asset.name}</h3><p className="text-[12px] text-[var(--label-secondary)]">Purchased {asset.purchase_date} · Cost {formatNpr(amount(asset.cost), 'NPR')} · Life {asset.useful_life_months} months</p><p className="mt-1 text-[12px]">Posted depreciation {formatNpr(accumulated, 'NPR')} · Remaining depreciable amount {formatNpr(Math.max(0, depreciable - accumulated), 'NPR')}</p></div><div className="flex flex-wrap items-end gap-2">{!readOnly && <><input aria-label={`Depreciation month for ${asset.name}`} type="month" className={`${inputClass} w-auto`} value={month} onChange={(e) => setMonth(e.target.value)} /><Button variant="secondary" disabled={busyId === asset.id || monthly <= 0} onClick={() => void postDepreciation(asset)}>{busyId === asset.id ? 'Posting…' : `Post ${formatNpr(monthly, 'NPR')}`}</Button></>}</div></div>{rows.length > 0 && <ul className="mt-3 space-y-1 border-t border-[var(--separator)] pt-3 text-[12px] text-[var(--label-secondary)]">{rows.map((row) => <li key={row.id}>{row.period_end} · {formatNpr(amount(row.amount), 'NPR')} · journal {row.journal_entry_id.slice(0, 8)}</li>)}</ul>}</article>;
+      return <article key={asset.id} className="rounded-xl border border-[var(--separator)] bg-white/90 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{asset.name}</h3><p className="text-[12px] text-[var(--label-secondary)]">Purchased {asset.purchase_date} · Cost {formatNpr(amount(asset.cost), 'NPR')} · Life {asset.useful_life_months} months</p><p className="mt-1 text-[12px]">Posted depreciation {formatNpr(accumulated, 'NPR')} · Remaining depreciable amount {formatNpr(Math.max(0, depreciable - accumulated), 'NPR')}</p></div><div className="flex flex-wrap items-end gap-2">{!readOnly && <><input aria-label={`Depreciation month for ${asset.name}`} type="month" className={`${inputClass} w-auto`} value={month} onChange={(e) => setMonth(e.target.value)} /><Button variant="secondary" disabled={busyId === asset.id || monthly <= 0} onClick={() => void postDepreciation(asset)}>{busyId === asset.id ? 'Posting…' : `Post ${formatNpr(monthly, 'NPR')}`}</Button></>}</div></div>{rows.length > 0 && <ul className="mt-3 space-y-1 border-t border-[var(--separator)] pt-3 text-[12px] text-[var(--label-secondary)]">{rows.map((row) => <li key={row.id}>{row.period_end} · {formatNpr(amount(row.amount), 'NPR')} · journal {row.journal_entry_id.slice(0, 8)}</li>)}</ul>}</article>;
     })}</div>}
   </section>;
 }

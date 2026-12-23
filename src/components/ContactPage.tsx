@@ -1,7 +1,34 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Loader2, Mail, MapPin, MessageSquare, Send } from 'lucide-react';
+import React, { useId, useState } from 'react';
 import { PublicLayout } from './PublicLayout';
-import { Button, Field, inputClass } from './ui';
+import { Reveal } from './Reveal';
+
+const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+/* 16px on phones: iOS zooms the whole page into any smaller input. */
+const INPUT = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-950 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-[#178664] focus:ring-2 focus:ring-[#178664]/15 disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
+
+const Field: React.FC<{ label: string; children: (id: string) => React.ReactNode }> = ({ label, children }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-semibold text-slate-700">
+        {label} <span aria-hidden="true" className="text-[var(--destructive)]">*</span>
+      </label>
+      {children(id)}
+    </div>
+  );
+};
+
+/* Hover is read from the outer element, which stays put while the card lifts. */
+const InfoCard: React.FC<{ title: string; delay: number; children: React.ReactNode }> = ({ title, delay, children }) => (
+  <Reveal delay={delay} className="group">
+    <div className={`rounded-2xl border border-slate-200/80 bg-white/90 p-6 backdrop-blur-md transition-[transform,border-color,box-shadow] duration-300 group-hover:transform-[translateY(-2px)] group-hover:border-slate-300 group-hover:shadow-[0_14px_32px_-20px_rgba(15,23,42,0.12)] sm:p-7 ${EASE}`}>
+      <h2 className="text-sm font-bold tracking-tight text-slate-950">{title}</h2>
+      {children}
+    </div>
+  </Reveal>
+);
+
+const INFO_LINK = 'mt-2 inline-block text-sm font-medium text-slate-700 transition-colors hover:text-[#178664]';
 
 export const ContactPage: React.FC<{
   currentPath: string;
@@ -44,36 +71,29 @@ export const ContactPage: React.FC<{
 
   return (
     <PublicLayout currentPath={currentPath} navigate={navigate} onSignIn={onSignIn}>
-      <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="max-w-2xl">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--label-tertiary)]">
-            Contact Us
-          </p>
-          <h1 className="mt-3 text-[34px] font-bold leading-[41px] tracking-[-0.4px] text-[var(--label)]">
-            We’d love to hear from you
-          </h1>
-          <p className="mt-4 text-[17px] leading-[22px] text-[var(--label-secondary)]">
-            Have questions about setting up Zeyks Book for your shop, agency or books?
-            Send us a message and we will reply by email.
-          </p>
-        </div>
+      <section className="mx-auto max-w-5xl bg-transparent px-5 pb-10 pt-16 sm:px-8 lg:pt-24">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#178664]">Contact Us</p>
+        <h1 className="mt-2.5 text-4xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 sm:text-5xl">
+          We’d love to hear from you
+        </h1>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-[17px]">
+          Have questions about setting up Zeyks Book for your shop, agency or books?
+          Send us a message and we will reply by email.
+        </p>
+      </section>
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-12">
-          {/* Form */}
-          <div className="lg:col-span-7 bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6 sm:p-8 shadow-sm">
+      <section className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-6 bg-transparent px-5 pb-24 sm:px-8 lg:grid-cols-12 lg:gap-8">
+        <Reveal className="min-w-0 lg:col-span-7">
+          <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-7 backdrop-blur-md sm:p-9">
             {submitted ? (
-              <div className="py-12 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--success-bg)] text-[var(--success)]">
-                  <CheckCircle2 size={24} strokeWidth={1.8} />
-                </div>
-                <h2 className="mt-4 text-[22px] font-bold text-[var(--label)]">Message Sent!</h2>
-                <p className="mt-2 text-[15px] text-[var(--label-secondary)]">
+              <div role="status" className="py-12 text-center">
+                <h2 className="text-2xl font-bold tracking-[-0.02em] text-slate-950">Message Sent!</h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
                   Thank you for reaching out. Your message has been processed via Resend and sent to our team.
                 </p>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  className="mt-6"
+                <button
+                  type="button"
+                  className={`mt-7 rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition-all duration-200 hover:border-slate-950 hover:bg-slate-50 active:scale-[0.98] motion-reduce:active:scale-100 ${EASE}`}
                   onClick={() => {
                     setName('');
                     setEmail('');
@@ -82,17 +102,17 @@ export const ContactPage: React.FC<{
                   }}
                 >
                   Send another message
-                </Button>
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 {error && (
-                  <div className="rounded-lg bg-[var(--destructive-bg)] border border-[var(--destructive)]/30 p-3 text-[13px] text-[var(--destructive)]">
+                  <div role="alert" className="rounded-xl border border-[var(--destructive)]/30 bg-[var(--destructive-bg)] p-3 text-[13px] text-[var(--destructive)]">
                     {error}
                   </div>
                 )}
 
-                <Field label="Full Name" required>
+                <Field label="Full Name">
                   {(id) => (
                     <input
                       id={id}
@@ -101,13 +121,13 @@ export const ContactPage: React.FC<{
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ram Shrestha"
-                      className={inputClass}
+                      className={INPUT}
                       disabled={loading}
                     />
                   )}
                 </Field>
 
-                <Field label="Email Address" required>
+                <Field label="Email Address">
                   {(id) => (
                     <input
                       id={id}
@@ -116,13 +136,13 @@ export const ContactPage: React.FC<{
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="ram@example.com"
-                      className={inputClass}
+                      className={INPUT}
                       disabled={loading}
                     />
                   )}
                 </Field>
 
-                <Field label="Message" required>
+                <Field label="Message">
                   {(id) => (
                     <textarea
                       id={id}
@@ -131,76 +151,45 @@ export const ContactPage: React.FC<{
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="How can we help your business?"
-                      className={`${inputClass} resize-none`}
+                      className={`${INPUT} min-h-[140px] resize-y`}
                       disabled={loading}
                     />
                   )}
                 </Field>
 
-                <Button variant="primary" size="lg" type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <Loader2 size={16} className="mr-2 animate-spin" />
-                  ) : (
-                    <Send size={16} strokeWidth={1.8} className="mr-2" />
-                  )}
-                  {loading ? 'Sending via Resend…' : 'Send message'}
-                </Button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={`mt-2 w-full rounded-full bg-[#178664] py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-[#126B50] hover:shadow-[0_8px_20px_-8px_rgba(23,134,100,0.45)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 ${EASE}`}
+                >
+                  {loading ? 'Sending via Resend…' : <>Send message <span aria-hidden="true">&rarr;</span></>}
+                </button>
               </form>
             )}
           </div>
+        </Reveal>
 
-          {/* Info cards */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--accent)]">
-                  <Mail size={18} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-[var(--label)]">Email</h3>
-                  <p className="text-[13px] text-[var(--label-secondary)]">Contact@zeyksbook.app</p>
-                </div>
-              </div>
-            </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <InfoCard title="Email" delay={70}>
+            <a href="mailto:contact@zeyksbook.app" className={INFO_LINK}>contact@zeyksbook.app</a>
+          </InfoCard>
 
-            <div className="bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--accent)]">
-                  <MapPin size={18} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-[var(--label)]">Where we work</h3>
-                  <p className="text-[13px] text-[var(--label-secondary)]">
-                    Head office: Janakpur, Nepal<br />
-                    Branch: Biratnagar, Nepal
-                  </p>
-                  <p className="mt-2 text-[12px] leading-[17px] text-[var(--label-tertiary)]">
-                    Books are kept online, so shops in both cities — and anywhere else in
-                    Nepal — are served the same way.
-                  </p>
-                </div>
-              </div>
+          <InfoCard title="Where we work" delay={140}>
+            <div className="mt-2 space-y-0.5 text-sm text-slate-700">
+              <p>Head office: Janakpur, Nepal</p>
+              <p>Branch: Biratnagar, Nepal</p>
             </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              Books are kept online, so shops in both cities — and anywhere else in Nepal — are served the same way.
+            </p>
+          </InfoCard>
 
-            <div className="bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--accent)]">
-                  <MessageSquare size={18} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-[var(--label)]">Support and plans</h3>
-                  <a
-                    href="https://wa.me/9779701066114"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[13px] text-[var(--accent)] underline underline-offset-2"
-                  >
-                    +977 9701066114 (Biratnagar branch, WhatsApp)
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+          <InfoCard title="Support and plans" delay={210}>
+            <a href="https://wa.me/9779701066114" target="_blank" rel="noopener noreferrer" className={INFO_LINK}>
+              +977 9701066114
+            </a>
+            <p className="mt-0.5 text-xs font-medium text-[#178664]">(Biratnagar branch, WhatsApp)</p>
+          </InfoCard>
         </div>
       </section>
     </PublicLayout>

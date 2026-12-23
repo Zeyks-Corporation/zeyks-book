@@ -22,7 +22,7 @@ import { UpgradePlansSection } from './UpgradeViews';
 const PartyBalances: React.FC<{
   title: string; list: PartyBalanceList; empty: string; symbol: string;
 }> = ({ title, list, empty, symbol }) => (
-  <div className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+  <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
     <div className="flex items-baseline justify-between gap-3 mb-1.5">
       <p className="text-[11px] font-medium text-[var(--label-secondary)]">{title}</p>
       <Money value={list.total} symbol={symbol} size="sm" />
@@ -167,9 +167,9 @@ export const DashboardView: React.FC<{
 
       <section aria-label="Position">
         <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Where you stand today</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
           {positions.map((p) => (
-            <div key={p.label} className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+            <div key={p.label} className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
               <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">{p.label}</p>
               <Money value={p.value} symbol={symbol} />
             </div>
@@ -217,7 +217,7 @@ export const DashboardView: React.FC<{
               ['Fixed assets', 'Track assets and post straight-line depreciation.'],
             ].map(([title, detail]) => (
               <button key={title} type="button" onClick={onGoToTools}
-                className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] p-3 text-left hover:border-[var(--accent)]">
+                className="rounded-lg border border-[var(--separator)] bg-white/90 p-3 text-left hover:border-[var(--accent)]">
                 <span className="block text-[14px] font-semibold text-[var(--label)]">{title}</span>
                 <span className="mt-1 block text-[12px] text-[var(--label-secondary)]">{detail}</span>
               </button>
@@ -229,7 +229,7 @@ export const DashboardView: React.FC<{
       <section aria-label="Trend">
         <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Revenue and expenses over the period</h2>
         {trend.length > 1 ? (
-          <div className="h-64 rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] p-3">
+          <div className="h-64 rounded-lg border border-[var(--separator)] bg-white/90 p-3">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--separator)" vertical={false} />
@@ -242,7 +242,7 @@ export const DashboardView: React.FC<{
                 <Legend wrapperStyle={{ fontSize: 11, color: 'var(--label)' }} />
                 <Line type="monotone" dataKey="Revenue" stroke="var(--accent)" strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="Expenses" stroke="#f43f5e" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Profit" stroke="#10b981" strokeWidth={2} dot={false} strokeDasharray="3 3" />
+                <Line type="monotone" dataKey="Profit" stroke="#d97706" strokeWidth={2} dot={false} strokeDasharray="3 3" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -255,7 +255,7 @@ export const DashboardView: React.FC<{
       <section aria-label="Recent activity">
         <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Recent activity</h2>
         {hasActivity && metrics.recentTransactions.length > 0 ? (
-          <div className="overflow-x-auto border border-[var(--separator)] rounded-lg bg-[var(--bg-tertiary)]">
+          <div className="overflow-x-auto border border-[var(--separator)] rounded-lg bg-white/90">
             <table className="w-full text-xs">
               <thead className="bg-[var(--fill-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
                 <tr>
@@ -339,23 +339,23 @@ const InventorySummarySection: React.FC<{
         </button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+        <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
           <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">Stock value</p>
           {loading
             ? <p className="text-[13px] text-[var(--label-tertiary)]">…</p>
             : <Money value={summary.totalStockValue} symbol={symbol} />}
         </div>
-        <div className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+        <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
           <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">Active items</p>
           <p className="text-[15px] font-medium tabular-nums">{summary.activeItems}</p>
         </div>
-        <div className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+        <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
           <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">On hand</p>
           <p className="text-[15px] font-medium tabular-nums">{summary.totalOnHand.toLocaleString('en-NP', { maximumFractionDigits: 2 })}</p>
         </div>
-        <div className="rounded-lg border border-[var(--separator)] bg-[var(--bg-tertiary)] px-3 py-2.5">
+        <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
           <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">Low / out of stock</p>
-          <p className={`text-[15px] font-medium tabular-nums ${summary.outOfStockCount > 0 ? 'text-[var(--destructive)]' : summary.lowStockCount > 0 ? 'text-[var(--accent)]' : ''}`}>
+          <p className={`text-[15px] font-medium tabular-nums ${summary.outOfStockCount > 0 ? 'text-[var(--destructive)]' : summary.lowStockCount > 0 ? 'text-[var(--warning)]' : ''}`}>
             {summary.lowStockCount} / {summary.outOfStockCount}
           </p>
         </div>

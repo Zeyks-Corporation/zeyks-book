@@ -198,7 +198,7 @@ export const DocumentsView: React.FC<{
       { key: 'date', header: 'Date', render: (d) => <DualDate iso={d.date} calendar={calendar} /> },
       { key: 'ref', header: 'Reference', render: (d) => <span className="font-medium">{(d as Payment).reference}</span> },
       { key: 'dir', header: 'Direction',
-        render: (d) => <Badge tone={(d as Payment).paymentType === 'INCOMING' ? 'green' : 'blue'}>
+        render: (d) => <Badge tone={(d as Payment).paymentType === 'INCOMING' ? 'green' : 'neutral'}>
           {(d as Payment).paymentType === 'INCOMING' ? 'received' : 'paid out'}</Badge> },
       { key: 'party', header: 'Party', render: (d) => (d as Payment).partyName },
       { key: 'method', header: 'Method', render: (d) => <span className="text-zinc-600">{(d as Payment).paymentMethod.toLowerCase()}</span> },

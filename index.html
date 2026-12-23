@@ -10,14 +10,14 @@
     />
     <link rel="canonical" href="https://www.zeyksbook.app/" />
     <meta name="robots" content="index,follow" />
-    <meta name="theme-color" content="#F2F2F7" />
+    <meta name="theme-color" content="#178664" />
     <meta name="color-scheme" content="light" />
 
     <!-- Public-page typefaces are fetched from Google Fonts. Other app
          providers are described in the privacy policy. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Plus+Jakarta+Sans:wght@0,300..800;1,300..800&amp;display=swap" />
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" />
 
     <!-- Icons. `/favicon.ico` is a real file in the build (public/), because
          browsers still request it directly when no icon link is present. The
@@ -49,6 +49,19 @@
     />
     <meta name="twitter:image" content="https://www.zeyksbook.app/logo.jpg" />
     <meta name="twitter:image:alt" content="Zeyks Book" />
+    <!-- The text in #root is for crawlers and for browsers without JavaScript.
+         Everyone else would see it flash before the app starts, so it stays
+         hidden, and appears only if the app has still not started after 8s.
+         This sits in the head so it applies before the first paint. -->
+    <style>
+      .seo-fallback{max-width:760px;margin:0 auto;padding:clamp(28px,8vw,80px) 20px;color:#18181b;font:16px/1.65 system-ui,sans-serif}
+      .seo-fallback h1{max-width:720px;font-size:clamp(32px,7vw,56px);line-height:1.08;letter-spacing:-.04em}
+      .seo-fallback h2{margin-top:36px;font-size:22px}
+      .seo-fallback a{color:#178664;text-underline-offset:3px}
+      .seo-site-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;padding-top:18px;border-top:1px solid #d4d4d8;font-size:14px}
+      @media (scripting:enabled){.seo-fallback{visibility:hidden;animation:seo-fallback-show 0s 8s forwards}}
+      @keyframes seo-fallback-show{to{visibility:visible}}
+    </style>
   </head>
   <body>
     <div id="root">
@@ -73,13 +86,6 @@
         </nav>
       </main>
     </div>
-    <style>
-      .seo-fallback{max-width:760px;margin:0 auto;padding:clamp(28px,8vw,80px) 20px;color:#18181b;font:16px/1.65 system-ui,sans-serif}
-      .seo-fallback h1{max-width:720px;font-size:clamp(32px,7vw,56px);line-height:1.08;letter-spacing:-.04em}
-      .seo-fallback h2{margin-top:36px;font-size:22px}
-      .seo-fallback a{color:#075ec5;text-underline-offset:3px}
-      .seo-site-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;padding-top:18px;border-top:1px solid #d4d4d8;font-size:14px}
-    </style>
     <script type="application/ld+json">
       {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.zeyksbook.app/#organization","name":"Zeyks Book","url":"https://www.zeyksbook.app/","logo":{"@type":"ImageObject","url":"https://www.zeyksbook.app/logo.jpg","width":1024,"height":1024},"email":"contact@zeyksbook.app","telephone":"+977 9701066114","address":{"@type":"PostalAddress","addressLocality":"Janakpur","addressCountry":"NP"},"location":[{"@type":"Place","name":"Janakpur (head office)","address":{"@type":"PostalAddress","addressLocality":"Janakpur","addressCountry":"NP"}},{"@type":"Place","name":"Biratnagar (branch)","telephone":"+977 9701066114","address":{"@type":"PostalAddress","addressLocality":"Biratnagar","addressCountry":"NP"}}],"areaServed":{"@type":"Country","name":"Nepal"},"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"contact@zeyksbook.app","telephone":"+977 9701066114","areaServed":"NP","availableLanguage":"en"}]},{"@type":"WebSite","@id":"https://www.zeyksbook.app/#website","url":"https://www.zeyksbook.app/","name":"Zeyks Book","inLanguage":"en","publisher":{"@id":"https://www.zeyksbook.app/#organization"}},{"@type":"SoftwareApplication","@id":"https://www.zeyksbook.app/#software","name":"Zeyks Book","url":"https://www.zeyksbook.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.zeyksbook.app/#organization"},"description":"Double-entry accounting software for businesses in Nepal: Bikram Sambat and AD dates, NPR amounts, sales, purchases, expenses, settlements, inventory and printable A4 reports.","featureList":["Double-entry bookkeeping","Bikram Sambat (BS) and AD calendar support","Sales invoicing with credit terms","Purchase bills with credit terms","Expense tracking with category mapping","Inventory items, stock adjustments and valuation","Aged receivables and payables","A4 print-ready financial statements and VAT reports","Ledger and document data health checks","JSON data export"],"offers":{"@type":"AggregateOffer","priceCurrency":"NPR","lowPrice":"299","highPrice":"499","offerCount":"2","url":"https://www.zeyksbook.app/pricing","description":"Plus NPR 299 per month, Premium NPR 499 per month. Billed monthly, no per-seat charges."}}]}
     </script>

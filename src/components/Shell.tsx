@@ -101,7 +101,7 @@ export const Sidebar: React.FC<{
       id="app-sidebar"
       inert={hidden || undefined}
       aria-hidden={hidden || undefined}
-      className={`fixed inset-y-0 left-0 z-40 w-60 bg-[var(--bg)] border-r border-[var(--separator)] flex flex-col transition-transform lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 w-60 bg-white/90 backdrop-blur-md border-r border-[var(--separator)] flex flex-col transition-transform lg:translate-x-0 ${
         isOpenMobile ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
@@ -140,7 +140,7 @@ export const Sidebar: React.FC<{
                 <button
                   type="button" onClick={() => onSelect(tab)} aria-current={active ? 'page' : undefined}
                   className={`w-full flex items-center gap-2.5 rounded-[10px] min-h-[44px] px-2.5 py-2 text-[15px] leading-[20px] font-medium transition-colors ${
-                    active ? 'bg-[var(--fill-secondary)] text-[var(--label)]' : 'text-[var(--label-secondary)] hover:bg-[var(--fill-secondary)]'
+                    active ? 'bg-brand-soft text-brand' : 'text-[var(--label-secondary)] hover:bg-[var(--fill-secondary)]'
                   }`}
                 >
                   <Icon size={15} strokeWidth={1.8} aria-hidden="true" />

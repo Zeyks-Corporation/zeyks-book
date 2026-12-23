@@ -134,7 +134,7 @@ export const DemoPage: React.FC<{
 
 
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)] flex flex-col">
+    <div className="min-h-screen bg-white/50 flex flex-col">
       {/* ── Main Studio Layout ── */}
       <div className="flex-1 relative">
         <Sidebar
@@ -207,7 +207,7 @@ export const DemoPage: React.FC<{
                 <p className="text-sm text-[var(--label-secondary)]">These modules use your signed-in business database, so they are available in a Premium account rather than the offline sample book.</p>
                 <ul className="grid gap-2 text-sm sm:grid-cols-2">
                   {['Budgets', 'Bank reconciliation', 'Recurring invoices', 'Supporting files', 'Fixed assets and depreciation'].map((label) => (
-                    <li key={label} className="rounded-lg border border-[var(--separator)] bg-[var(--bg)] p-3">{label}</li>
+                    <li key={label} className="rounded-lg border border-[var(--separator)] bg-white/90 p-3">{label}</li>
                   ))}
                 </ul>
               </section>

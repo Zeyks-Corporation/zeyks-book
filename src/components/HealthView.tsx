@@ -104,7 +104,7 @@ export const HealthView: React.FC<{ books: Books; onDone: (m: string, ok: boolea
           </p>
           <ul className="space-y-2">
             {unresolved.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-lg border border-[var(--separator)] bg-[var(--bg)] px-4 py-3">
+              <li key={t.id} className="flex items-center gap-3 rounded-lg border border-[var(--separator)] bg-white/90 px-4 py-3">
                 <div className="grow min-w-0">
                   <p className="text-xs font-medium text-[var(--label)]">
                     {t.provider} · {t.customerName} · <Money value={t.amount} symbol={business.currencySymbol} size="sm" />
@@ -136,7 +136,7 @@ export const HealthView: React.FC<{ books: Books; onDone: (m: string, ok: boolea
             {settled.map((t) => {
               const state = gatewaySettlementState(t, payments);
               return (
-                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-[var(--separator)] bg-[var(--bg)] px-4 py-3">
+                <li key={t.id} className="flex items-center gap-3 rounded-lg border border-[var(--separator)] bg-white/90 px-4 py-3">
                   <div className="grow min-w-0">
                     <p className="text-xs font-medium text-[var(--label)]">
                       {t.provider} · {t.customerName} · <Money value={t.amount} symbol={business.currencySymbol} size="sm" />

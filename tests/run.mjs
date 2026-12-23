@@ -5568,7 +5568,7 @@ test('the sign-in screen keeps the palette it was built with', () => {
   )].map((m) => m[1]);
   const foreign = [...new Set(hues)];
   assertEqual(foreign.length, 0, `the sign-in screen may only use the product's neutral palette, found: ${foreign.join(', ')}`);
-  assert(/tracking-\[0\.22em\]/.test(authSource.text), 'the wordmark carries the product name');
+  assert(/tracking-\[0\.14em\]">ZEYKS</.test(authSource.text), 'the wordmark carries the product name');
 });
 
 test('the sign-in screen offers Google without a credentials form', () => {
@@ -5604,7 +5604,7 @@ test('AuthModal still leaves through authService and has no legacy-auth back doo
   // There is nothing behind the sign-in screen, so it has no close button, no
   // Escape and no backdrop dismissal — a control that does nothing is worse
   // than an absent one.
-  assert(/dismissible=\{false\}/.test(authSource.text), 'the sign-in screen is not dismissible');
+  assert(!/onClose|<Modal/.test(authSource.text), 'the sign-in screen is a page of its own, with nothing to dismiss');
   assert(/dismissible = true/.test(uiSource.text) && /\{dismissible && \(/.test(uiSource.text),
     'every other dialog keeps its close button');
 });
@@ -6018,7 +6018,8 @@ test('the manifest and the answer-engine file ship facts that hold up', () => {
 test('the landing page is public, restrained and only claims what exists', () => {
   const landing = fileText('src/components/LandingPage.tsx');
   assert(/export const LandingPage/.test(landing));
-  assert(/What it does not do/.test(landing), 'the limitations are part of the page');
+  const suited = fileText('src/components/SuitedForSection.tsx');
+  assert(/<SuitedForSection/.test(landing) && /Suited for/.test(suited), 'the page says who it is for');
   assert(/No demo data and no sample figures/.test(landing));
   // No fabricated social proof of any kind. Checked against the rendered copy,
   // not the comments: the file's own header says there are no testimonials,
@@ -6033,7 +6034,10 @@ test('the landing page is public, restrained and only claims what exists', () =>
     'the landing page reads no financial data');
   assert(/onSignIn/.test(landing), 'and its call to action is the sign-in screen');
   // Responsive by construction: the grid collapses to one column on a phone.
-  assert(/grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3/.test(landing));
+  const architecture = fileText('src/components/ArchitectureSection.tsx');
+  assert(/<ArchitectureSection/.test(landing)
+    && /grid grid-cols-1 gap-6 lg:grid-cols-12/.test(architecture)
+    && /grid grid-cols-1 gap-6 md:grid-cols-3/.test(architecture));
   assert(/min-h-screen/.test(landing));
 
   const notFound = fileText('src/components/NotFoundView.tsx');

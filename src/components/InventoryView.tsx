@@ -225,10 +225,10 @@ const StockSummaryCard: React.FC<{ summary: ReturnType<typeof summariseStock> }>
 
 const SummaryTile: React.FC<{ label: string; value: string; tone?: 'neutral' | 'amber' | 'rose' }> = ({ label, value, tone = 'neutral' }) => {
   const toneClass = tone === 'rose' ? 'text-[var(--destructive)]'
-    : tone === 'amber' ? 'text-[var(--accent)]'
+    : tone === 'amber' ? 'text-[var(--warning)]'
     : 'text-[var(--label)]';
   return (
-    <div className="rounded-[12px] bg-[var(--bg)] border border-[var(--separator)] p-3">
+    <div className="rounded-[12px] bg-white/90 border border-[var(--separator)] p-3">
       <p className="text-[12px] leading-[16px] text-[var(--label-secondary)]">{label}</p>
       <p className={`mt-1 text-[18px] leading-[24px] font-semibold tabular-nums ${toneClass}`}>{value}</p>
     </div>
@@ -286,7 +286,7 @@ const ItemsTable: React.FC<{
     { key: 'reorder', header: 'Reorder at', align: 'right', width: 'w-24', render: (r) => (
       <span className="tabular-nums">
         {r.reorderPoint > 0
-          ? <span className={r.onHand <= r.reorderPoint && r.onHand > 0 ? 'text-[var(--accent)] font-semibold' : ''}>
+          ? <span className={r.onHand <= r.reorderPoint && r.onHand > 0 ? 'text-[var(--warning)] font-semibold' : ''}>
               {r.reorderPoint.toLocaleString('en-NP')}
             </span>
           : <span className="text-[var(--label-tertiary)]">—</span>}
@@ -341,7 +341,7 @@ const MovementsTable: React.FC<{
       </Badge>
     ) },
     { key: 'item', header: 'Item', render: (r) => itemName(r.itemId) },
-    { key: 'reason', header: 'Reason', width: 'w-32', render: (r) => <Badge tone="blue">{r.reason}</Badge> },
+    { key: 'reason', header: 'Reason', width: 'w-32', render: (r) => <Badge tone="brand">{r.reason}</Badge> },
     { key: 'quantity', header: 'Qty', align: 'right', width: 'w-20', render: (r) => <span className="tabular-nums">{r.quantity.toLocaleString('en-NP', { maximumFractionDigits: 2 })}</span> },
     { key: 'unitCost', header: 'Unit cost', align: 'right', width: 'w-28', render: (r) => r.unitCost !== null ? <Money value={r.unitCost} size="sm" muted /> : <span className="text-[var(--label-tertiary)]">—</span> },
     { key: 'notes', header: 'Notes', render: (r) => r.notes || <span className="text-[var(--label-tertiary)]">—</span> },
@@ -580,7 +580,7 @@ const TrackInventoryToggle: React.FC<{
     setBusy(false);
   };
   return (
-    <div className="rounded-[12px] bg-[var(--bg)] border border-[var(--separator)] p-4 flex items-center justify-between gap-3">
+    <div className="rounded-[12px] bg-white/90 border border-[var(--separator)] p-4 flex items-center justify-between gap-3">
       <div>
         <p className="text-[15px] font-medium text-[var(--label)]">Inventory tracking</p>
         <p className="text-[13px] text-[var(--label-secondary)] mt-0.5">

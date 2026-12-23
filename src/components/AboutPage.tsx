@@ -1,95 +1,110 @@
 import React from 'react';
-import { Award, BookOpen, ShieldCheck } from 'lucide-react';
+import { CardRibbon } from './CardRibbon';
 import { PublicLayout } from './PublicLayout';
-import { Button } from './ui';
+import { Reveal } from './Reveal';
+
+const PRINCIPLES = [
+  {
+    title: 'Double-entry integrity',
+    body: 'Every single ledger entry must balance. We build accounting software where balances are derived, never hardcoded or patched over.',
+  },
+  {
+    title: 'Data sovereignty',
+    body: 'Your books are stored in a managed cloud database. You can download a JSON backup from Settings; restore is not available yet.',
+  },
+  {
+    title: 'Built for Nepal',
+    body: 'Designed around the Bikram Sambat calendar, a fiscal year starting Shrawan 1, NPR formatting, and reports that support accounting workflows. IRD approval is not claimed.',
+  },
+];
+
+const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+const PANEL = 'rounded-2xl border border-slate-200/80 bg-white/90 p-8 backdrop-blur-md lg:p-10';
 
 export const AboutPage: React.FC<{
   currentPath: string;
   navigate: (to: string) => void;
   onSignIn: () => void;
-}> = ({ currentPath, navigate, onSignIn }) => {
-  const VALUES = [
-    {
-      icon: BookOpen,
-      title: 'Double-entry integrity',
-      body: 'Every single ledger entry must balance. We build accounting software where balances are derived, never hardcoded or patched over.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Data sovereignty',
-      body: 'Your books are stored in a managed cloud database. You can download a JSON backup from Settings; restore is not available yet.',
-    },
-    {
-      icon: Award,
-      title: 'Built for Nepal',
-      body: 'Designed around the Bikram Sambat calendar, a fiscal year starting Shrawan 1, NPR formatting, and reports that support accounting workflows. IRD approval is not claimed.',
-    },
-  ];
+}> = ({ currentPath, navigate, onSignIn }) => (
+  <PublicLayout currentPath={currentPath} navigate={navigate} onSignIn={onSignIn}>
+    <section className="mx-auto max-w-5xl bg-transparent px-5 pb-12 pt-16 sm:px-8 lg:pt-24">
+      <Reveal>
+        <h1 className="text-4xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 sm:text-5xl">
+          Accurate accounting for Nepali enterprises
+        </h1>
+        <p className="mt-5 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-[17px]">
+          Zeyks Book is a web-based double-entry bookkeeping app for businesses in Nepal. It supports Bikram Sambat and Gregorian dates, NPR amounts, and printable A4 reports. The interactive demo lets you explore sample books before you sign in.
+        </p>
+      </Reveal>
+    </section>
 
-  return (
-    <PublicLayout currentPath={currentPath} navigate={navigate} onSignIn={onSignIn}>
-      <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="max-w-3xl">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--label-tertiary)]">
-            Our Mission
-          </p>
-          <h1 className="mt-3 text-[34px] font-bold leading-[41px] tracking-[-0.4px] text-[var(--label)]">
-            Accurate accounting for Nepali enterprises
-          </h1>
-          <p className="mt-5 text-[17px] leading-[26px] text-[var(--label-secondary)]">
-            Zeyks Book is a web-based double-entry bookkeeping app for businesses in Nepal. It supports Bikram Sambat and Gregorian dates, NPR amounts, and printable A4 reports. The interactive demo lets you explore sample books before you sign in.
-          </p>
+    <section className="mx-auto max-w-5xl bg-transparent px-5 pb-10 sm:px-8">
+      <div className="border-t border-slate-200/80 pt-10">
+        <h2 className="mb-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#178664]">Core Principles</h2>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
+          {PRINCIPLES.map(({ title, body }, index) => (
+            /* Hover is read from this wrapper, which never moves, so the card
+               cannot lift out from under the cursor and flicker. */
+            <div key={title} className="group relative flex min-w-0 hover:z-20">
+              <Reveal delay={index * 70} className="flex w-full min-w-0">
+                {/* will-change is dropped on hover, or the enlarged text stays blurry. */}
+                <article className={`relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 p-7 backdrop-blur-md transition-[transform,box-shadow,border-color,background-color] duration-300 will-change-transform group-hover:transform-[translateY(-8px)_scale(1.03)] group-hover:border-slate-300 group-hover:bg-white/95 group-hover:shadow-[0_24px_55px_-20px_rgba(15,23,42,0.14)] group-hover:will-change-auto lg:p-8 ${EASE}`}>
+                  <CardRibbon
+                    id={`about-ribbon-${index}`}
+                    className={`h-28 opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${EASE}`}
+                    linesClassName="[animation-play-state:paused] group-hover:[animation-play-state:running]"
+                  />
+                  <span aria-hidden="true" className="relative z-10 mb-6 select-none text-4xl font-normal tracking-tight text-slate-300">
+                    {`0${index + 1}.`}
+                  </span>
+                  <h3 className="relative z-10 text-lg font-bold tracking-tight text-slate-950">{title}</h3>
+                  <p className="relative z-10 mt-2.5 text-sm leading-relaxed text-slate-600">{body}</p>
+                </article>
+              </Reveal>
+            </div>
+          ))}
         </div>
+      </div>
+    </section>
 
-        {/* Values Grid */}
-        <div className="mt-16 border-t border-[var(--separator)] pt-14">
-          <h2 className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--label-tertiary)]">
-            Core Principles
-          </h2>
-          <div className="mt-8 grid gap-8 sm:grid-cols-3">
-            {VALUES.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6 shadow-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--accent)]">
-                  <Icon size={20} strokeWidth={1.8} />
-                </div>
-                <h3 className="mt-4 text-[17px] font-semibold text-[var(--label)]">{title}</h3>
-                <p className="mt-2 text-[15px] leading-[22px] text-[var(--label-secondary)]">{body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Detailed story block */}
-        <div className="mt-16 bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-8">
-          <h2 className="text-[22px] font-bold text-[var(--label)]">Designed with precision</h2>
-          <p className="mt-3 text-[15px] leading-[24px] text-[var(--label-secondary)]">
+    <section className="mx-auto max-w-5xl bg-transparent px-5 py-6 sm:px-8">
+      <Reveal>
+        <div className={PANEL}>
+          <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950 sm:text-2xl">Designed with precision</h2>
+          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">
             Zeyks Book stores business records in a managed Neon Postgres database and signs in through Neon Auth with Google. Posted journal entries and settlements follow the app's accounting rules. Downloadable JSON backups are available in Settings; restore and a published recovery guarantee are not available. A4 reports are provided as working documents, and should be reviewed with an accountant before statutory use.
           </p>
-          <div className="mt-6">
-            <Button variant="primary" size="md" onClick={onSignIn}>
-              Start using Zeyks Book
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className={`mt-7 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#178664] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-[#126B50] hover:shadow-[0_8px_20px_-8px_rgba(23,134,100,0.45)] active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 ${EASE}`}
+          >
+            Start using Zeyks Book <span aria-hidden="true">&rarr;</span>
+          </button>
         </div>
+      </Reveal>
+    </section>
 
-        <div className="mt-6 grid gap-5 rounded-[14px] border border-[var(--separator)] bg-[var(--bg-secondary)] p-6 sm:grid-cols-2 sm:p-8">
+    <section className="mx-auto max-w-5xl bg-transparent px-5 pb-24 pt-6 sm:px-8">
+      <Reveal>
+        <div className={`${PANEL} grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12`}>
           <div>
-            <h2 className="text-[18px] font-bold text-[var(--label)]">Company and service details</h2>
-            <p className="mt-2 text-[14px] leading-[22px] text-[var(--label-secondary)]">
+            <h2 className="text-base font-bold tracking-tight text-slate-950">Company and service details</h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
               Zeyks Book is built and supported from Janakpur, with a branch in Biratnagar. It does not currently publish a registered company identity, uptime guarantee, or recovery-time commitment.
             </p>
           </div>
           <div>
-            <h3 className="text-[15px] font-semibold text-[var(--label)]">Before subscribing</h3>
-            <p className="mt-2 text-[14px] leading-[22px] text-[var(--label-secondary)]">
+            <h2 className="text-base font-bold tracking-tight text-slate-950">Before subscribing</h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
               Try the sample demo, confirm the trial and refund terms with us, and check whether a downloadable JSON backup meets your recovery needs. Restore is not available yet.
             </p>
-            <a href="/contact" className="mt-3 inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[var(--accent)] underline underline-offset-4">
-              Ask about your requirements
+            <a href="/contact" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#178664] transition-colors duration-200 hover:text-[#126B50]">
+              Ask about your requirements <span aria-hidden="true">&rarr;</span>
             </a>
           </div>
         </div>
-      </section>
-    </PublicLayout>
-  );
-};
+      </Reveal>
+    </section>
+  </PublicLayout>
+);

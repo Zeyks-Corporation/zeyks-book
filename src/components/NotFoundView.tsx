@@ -23,8 +23,8 @@ export const NotFoundView: React.FC<{
 }> = ({ path, authenticated, embedded = false, onHome, onSignIn }) => (
   <div className={embedded
     ? 'flex items-start justify-center px-4 py-10 sm:py-16'
-    : 'flex min-h-screen items-center justify-center bg-[var(--bg-secondary)] p-4'}>
-    <div className="w-full max-w-md rounded-[14px] border border-[var(--separator)] bg-[var(--bg)] p-6 shadow-sm">
+    : 'flex min-h-screen items-center justify-center p-4'}>
+    <div className="w-full frost max-w-md rounded-[14px] border p-6 shadow-sm">
       <div className="flex items-center gap-2">
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent)]">
           <BookOpen size={15} strokeWidth={1.8} className="text-white" aria-hidden="true" />

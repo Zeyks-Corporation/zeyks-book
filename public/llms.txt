@@ -70,7 +70,7 @@ effect on the next page load.
 
 ## Pages
 
-- [Home](https://www.zeyksbook.app/): what the product is and what it does not do.
+- [Home](https://www.zeyksbook.app/): what the product is and who it suits.
 - [Pricing](https://www.zeyksbook.app/pricing): both plans, what each unlocks, and common questions.
 - [Demo](https://www.zeyksbook.app/demo): sample books in the browser, no account needed.
 - [Hallbook software](https://www.zeyksbook.app/hallbook-software): the paper hallbook

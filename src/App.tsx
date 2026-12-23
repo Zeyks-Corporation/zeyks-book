@@ -6,7 +6,8 @@ import { Sidebar, Header } from './components/Shell';
 import { TransactionModal, TxnKind } from './components/TransactionModal';
 import { CollectOnlineModal, resolvePending } from './components/CollectOnlineModal';
 import { AuthModal } from './components/AuthModal';
-import { Button, Callout, Field, inputClass } from './components/ui';
+import { OnboardingGate } from './components/OnboardingGate';
+import { Button, Callout } from './components/ui';
 import { LandingPage } from './components/LandingPage';
 import { PricingPage } from './components/PricingPage';
 import { AboutPage } from './components/AboutPage';
@@ -49,7 +50,8 @@ import {
 
 // Keep charting and demo-only code out of the first page download. These
 // screens are fetched only when a user opens that part of the app.
-const DashboardView = lazy(() => import('./components/DashboardView').then((m) => ({ default: m.DashboardView })));
+const importDashboard = () => import('./components/DashboardView');
+const DashboardView = lazy(() => importDashboard().then((m) => ({ default: m.DashboardView })));
 const DocumentsView = lazy(() => import('./components/DocumentsView').then((m) => ({ default: m.DocumentsView })));
 const ReportsView = lazy(() => import('./components/ReportsView').then((m) => ({ default: m.ReportsView })));
 const HealthView = lazy(() => import('./components/HealthView').then((m) => ({ default: m.HealthView })));
@@ -82,89 +84,40 @@ function profileFromAuthUser(authUser: { id: string; email?: string | null; name
   };
 }
 
-/** First-run business setup, shown once before the app is usable. */
-const OnboardingGate: React.FC<{
-  onComplete: (name: string, owner: string) => Promise<void>;
-  onSignOut: () => void;
-  busy?: boolean;
-  error?: string | null;
-  readOnly?: boolean;
-}> = ({ onComplete, onSignOut, busy, error, readOnly = false }) => {
-  const [name, setName] = useState('');
-  const [owner, setOwner] = useState('');
-  if (readOnly) {
-    return (
-      <div className="min-h-screen bg-[var(--bg-secondary)] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] shadow-sm p-6 space-y-3">
-          <h1 className="text-[17px] leading-[22px] font-semibold text-[var(--label)]">Starter is read-only</h1>
-          <p className="text-[14px] leading-[21px] text-[var(--label-secondary)]">
-            This account can view records for businesses it belongs to. Ask an administrator to assign Plus or Premium to create a business or make changes. Existing records are preserved.
-          </p>
-          <Button type="button" variant="secondary" onClick={onSignOut}>
-            Sign out
-          </Button>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="min-h-screen bg-[var(--bg-secondary)] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] shadow-sm p-6 space-y-4">
-        <div>
-          <h1 className="text-[17px] leading-[22px] font-semibold text-[var(--label)]">Set up your books</h1>
-          <p className="text-[15px] leading-[20px] text-[var(--label-secondary)] mt-1">This only takes a moment. You can change any of it later in Settings.</p>
-        </div>
-        {error && <Callout tone="error">{error}</Callout>}
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name.trim() && !busy) void onComplete(name.trim(), owner.trim());
-          }}
-        >
-          <Field label="Business name" required>
-            {(id) => (
-              <input
-                id={id}
-                className={inputClass}
-                value={name}
-                autoFocus
-                disabled={busy}
-                placeholder="e.g. Himal Traders"
-                onChange={(e) => setName(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label="Owner's name">
-            {(id) => (
-              <input
-                id={id}
-                className={inputClass}
-                value={owner}
-                disabled={busy}
-                onChange={(e) => setOwner(e.target.value)}
-              />
-            )}
-          </Field>
-          <Button
-            type="submit"
-            variant="primary"
-            className="w-full justify-center"
-            disabled={!name.trim() || busy}
-          >
-            {busy ? 'Setting up…' : 'Start'}
-          </Button>
-        </form>
-      </div>
-    </div>
-  );
-};
-
 const LoadingScreen: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-[var(--bg-secondary)] flex items-center justify-center p-4">
-    <div className="flex flex-col items-center gap-3">
+  <div className="min-h-screen flex items-center justify-center p-4">
+    {/* Shown late, so a quick load does not flash it. */}
+    <div role="status" className="loading-late">
       <div className="w-8 h-8 border-2 border-[var(--separator-opaque)] border-t-[var(--accent)] rounded-full animate-spin" />
-      <p className="text-[15px] leading-[20px] text-[var(--label-secondary)]">{message}</p>
+      <span className="sr-only">{message}</span>
+    </div>
+  </div>
+);
+
+const GHOST = 'rounded-[12px] bg-[var(--fill-secondary)]';
+
+/** The outline of a book screen, in place of a loading message. */
+const ContentSkeleton: React.FC = () => (
+  <div role="status" className="loading-late space-y-5 p-4 sm:p-6">
+    <span className="sr-only">Loading your books</span>
+    <div className={`h-9 w-48 ${GHOST}`} />
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((card) => <div key={card} className={`h-24 ${GHOST}`} />)}
+    </div>
+    <div className={`h-72 ${GHOST}`} />
+  </div>
+);
+
+/** The same, with the sidebar and top bar, for before the app shell can render. */
+const AppSkeleton: React.FC = () => (
+  <div className="min-h-screen bg-white/50">
+    <div aria-hidden="true" className="loading-late fixed inset-y-0 left-0 hidden w-60 space-y-3 border-r border-[var(--separator)] p-4 lg:block">
+      <div className={`mb-6 h-9 ${GHOST}`} />
+      {[0, 1, 2, 3, 4, 5].map((row) => <div key={row} className={`h-8 ${GHOST}`} />)}
+    </div>
+    <div className="lg:pl-60">
+      <div aria-hidden="true" className="loading-late h-14 border-b border-[var(--separator)]" />
+      <ContentSkeleton />
     </div>
   </div>
 );
@@ -177,8 +130,8 @@ const ErrorScreen: React.FC<{
   onRetry: () => void;
   onSignOut: () => void;
 }> = ({ title, message, busy, onRetry, onSignOut }) => (
-  <div className="min-h-screen bg-[var(--bg-secondary)] flex items-center justify-center p-4">
-    <div className="w-full max-w-sm bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] shadow-sm p-6 space-y-4">
+  <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="w-full max-w-sm frost border rounded-[14px] shadow-sm p-6 space-y-4">
       <h1 className="text-[17px] leading-[22px] font-semibold text-[var(--label)]">{title}</h1>
       <Callout tone="error">{message}</Callout>
       <div className="flex justify-between items-center pt-2">
@@ -216,7 +169,7 @@ export default function App() {
   const {
     user, setUser, business, setBusiness, defaultRange, integrityIssues, storageError,
     loadFromCloud, resetAll,
-    offline, offlineSavedAt, loadFromOffline,
+    offline, offlineSavedAt, loadFromOffline, syncing,
   } = books;
 
   /* ------------------------------ auth state ------------------------------ */
@@ -253,6 +206,8 @@ export default function App() {
   const userRef = useRef<UserProfile | null>(user);
   useEffect(() => { userRef.current = user; }, [user]);
   const lastBusinessIdRef = useRef<string | null>(null);
+  /** Set when this page load is a return from eSewa/Khalti; see the effect that settles it. */
+  const paymentReturnRef = useRef(false);
 
   /**
    * Write the signed-in profile, keeping the ref in step with the state.
@@ -345,6 +300,8 @@ export default function App() {
    */
   const loadUserBusinessAndData = useCallback(async (
     expectedUserId?: string | null,
+    /** The last synced copy is on screen: leave it there until the live rows replace it. */
+    keepScreen = false,
   ) => {
     // Recorded once per load. If the session ends while this is running, every
     // write below is abandoned instead of landing in the cleared state.
@@ -354,8 +311,10 @@ export default function App() {
       isCurrentEpoch(sessionEpoch.current, startedAt)
       && (owner === null || sessionOwnerRef.current === owner);
 
-    setMembership({ kind: 'pending' });
-    setDataState({ kind: 'idle' });
+    if (!keepScreen) {
+      setMembership({ kind: 'pending' });
+      setDataState({ kind: 'idle' });
+    }
     const signedInUser = owner ? (userRef.current?.id === owner ? userRef.current : null) : userRef.current;
     try {
       const { memberships: rawMemberships, error: memErr } = await businessService.getMyMemberships();
@@ -375,6 +334,8 @@ export default function App() {
       }
       if (memberships.length === 0) {
         setMembership({ kind: 'empty' });
+        // No business to open, so this device keeps no copy of one either.
+        void clearOfflineStore();
         return;
       }
 
@@ -385,7 +346,8 @@ export default function App() {
         return;
       }
 
-      setDataState({ kind: 'loading' });
+      // A copy of a different business is not a preview of this one.
+      if (!keepScreen || lastBusinessIdRef.current !== active.businessId) setDataState({ kind: 'loading' });
       const { business: biz, error: bizErr } = await businessService.getBusiness(active.businessId);
       if (!stillCurrent()) return;
       if (bizErr || !biz) throw new Error(bizErr || 'Could not load business details.');
@@ -444,6 +406,39 @@ export default function App() {
   }, [applyUser, loadFromOffline, setBusiness]);
 
   /**
+   * Show the last synced copy at once, while the live books load behind it.
+   *
+   * A full load is some fifteen requests that have to run one after another
+   * (see lib/neon.ts), which used to be a blank wait on every refresh. This is
+   * only called after the auth server has said who is signed in, and only opens
+   * a copy saved for that same person. Returns whether books were shown.
+   */
+  const openLastSynced = useCallback(async (userId: string, stillCurrent: () => boolean): Promise<boolean> => {
+    const record = await readOfflineSession();
+    if (!record || !stillCurrent()) return false;
+    if (record.userId !== userId) {
+      void clearOfflineStore();
+      return false;
+    }
+    if (!await loadFromOffline(record.business.id, 'syncing', stillCurrent)) return false;
+    applyUser(record.user);
+    setBusiness(record.business);
+    setMembership({ kind: 'ready', memberships: record.memberships });
+    setDataState({ kind: 'ready' });
+    setSessionPhase('authenticated');
+    lastBusinessIdRef.current = record.business.id;
+    return true;
+  }, [applyUser, loadFromOffline, setBusiness]);
+
+  // Keep the saved profile and business settings in step with the live ones, so
+  // the next refresh does not open with a name or plan that has since changed.
+  useEffect(() => {
+    if (offline || syncing || dataState.kind !== 'ready' || membership.kind !== 'ready') return;
+    if (!user || user.id !== sessionOwnerRef.current || business.id !== lastBusinessIdRef.current) return;
+    void cacheOfflineSession(user, business, membership.memberships);
+  }, [user, business, membership, dataState, offline, syncing]);
+
+  /**
    * Clear everything that belongs to the signed-out session.
    *
    * The epoch moves first, so any book load still in flight is dropped rather
@@ -480,17 +475,31 @@ export default function App() {
     // Boot snapshot of the URL: the app restoration below must not re-run the
     // session check on in-app navigation, so only the primitive is captured.
     const bootOnAppRoute = route.kind === 'app';
+    // Fetch the first screen's code while the session check runs, not after it.
+    if (route.kind === 'app' && route.tab === 'dashboard') {
+      void importDashboard().catch(() => { /* The screen itself reports a failed download. */ });
+    }
 
     void (async () => {
+      const subscribe = () => {
+        unsubscribe = authService.onAuthStateChange((event: string, nextSession) => {
+          if (!mounted || event === 'INITIAL_SESSION') return;
+          const action = resolveAuthEvent(event);
+          if (action !== 'ignore') setAuthEvent({ action, session: nextSession, key: Date.now() });
+        });
+      };
+      // This effect runs again when a signed-in person is sent from a public
+      // page to their books. They are already known, so only listen: checking
+      // again would load every book a second time.
+      if (sessionOwnerRef.current !== null) {
+        subscribe();
+        return;
+      }
       const { session, error: sessionError } = await authService.getSession();
       if (!mounted) return;
       if (sessionError) setSessionNotice(sessionError);
       // Subscribe after the one-use Google callback verifier has been exchanged.
-      unsubscribe = authService.onAuthStateChange((event: string, nextSession) => {
-        if (!mounted || event === 'INITIAL_SESSION') return;
-        const action = resolveAuthEvent(event);
-        if (action !== 'ignore') setAuthEvent({ action, session: nextSession, key: Date.now() });
-      });
+      subscribe();
       if (!session?.user) {
         // The session check cannot outlive a missing network: the auth server
         // is unreachable too. Before showing the sign-in screen, reopen the
@@ -509,6 +518,7 @@ export default function App() {
       mounted = false;
       unsubscribe?.();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyUser, restoreOfflineSession, route.kind]);
 
   // 2. Deferred auth work — all network calls happen here, never in the callback.
@@ -553,7 +563,12 @@ export default function App() {
       // A new session starts: any notice from the previous sign-out is spent.
       setSessionNotice(null);
       try {
-        const { profile, error } = await authService.getProfile(authUser.id);
+        const profileRead = authService.getProfile(authUser.id);
+        void importDashboard().catch(() => { /* The screen itself reports a failed download. */ });
+        // A payment to settle must reach live books, never the read-only copy.
+        const shown = action === 'bootstrap' && !paymentReturnRef.current
+          && await openLastSynced(authUser.id, () => !cancelled && sessionOwnerRef.current === authUser.id);
+        const { profile, error } = await profileRead;
         if (cancelled || sessionOwnerRef.current !== authUser.id) return;
         if (error || !profile) {
           setProfileError(error || 'Could not load your account profile.');
@@ -565,14 +580,14 @@ export default function App() {
         applyUser(profile ?? profileFromAuthUser(authUser));
         setSessionPhase('authenticated');
         if (action === 'refresh-profile') return;
-        await loadUserBusinessAndData(authUser.id);
+        await loadUserBusinessAndData(authUser.id, shown);
       } finally {
         if (!cancelled) setResolving(false);
       }
     })();
 
     return () => { cancelled = true; };
-  }, [applyUser, authEvent, clearLocalSession, loadUserBusinessAndData]);
+  }, [applyUser, authEvent, clearLocalSession, loadUserBusinessAndData, openLastSynced]);
 
   // Plans are assigned in the database while a customer may already be signed
   // in. Refresh the profile when they return to the tab so a newly granted
@@ -676,6 +691,7 @@ export default function App() {
     if (!isSupported('gateway')) return;
     const pending = takePending();
     if (!pending) return;
+    paymentReturnRef.current = true;
     void resolvePending(pending, books).then((result) => notify(result.message, result.ok));
     const url = new URL(window.location.href);
     if (url.searchParams.has('esewa') || url.searchParams.has('khalti') || url.searchParams.has('data')) {
@@ -699,14 +715,11 @@ export default function App() {
     });
   }, [applyUser]);
 
-  const handleOnboardingComplete = useCallback(async (name: string, owner: string) => {
+  const handleOnboardingComplete = useCallback(async (details: businessService.CreateBusinessParams) => {
     setOnboardingBusy(true);
     setOnboardingError(null);
     try {
-      const { business: createdBiz, error } = await businessService.createBusiness({
-        businessName: name,
-        ownerName: owner,
-      });
+      const { business: createdBiz, error } = await businessService.createBusiness(details);
       if (error || !createdBiz) {
         setOnboardingError(error || 'Failed to create business.');
         return;
@@ -882,7 +895,7 @@ export default function App() {
     // `redirect` is set only for a session we already know about, so waiting
     // here is what stops the marketing page flashing up in front of someone's
     // books on every refresh of the root URL.
-    return <LoadingScreen message="Loading Zeyks Book…" />;
+    return redirect || route.kind === 'app' ? <AppSkeleton /> : <LoadingScreen message="Loading Zeyks Book…" />;
   }
 
   /**
@@ -948,7 +961,7 @@ export default function App() {
    */
   if (authenticated && paywallHoldsAccount(userRole) && route.kind === 'app') {
     return (
-      <div className="min-h-screen bg-[var(--bg-secondary)]">
+      <div className="min-h-screen bg-white/50">
         <Sidebar
           currentTab={activeTab}
           onSelect={(t) => { navigate(pathForTab(t)); setMobileSidebarOpen(false); }}
@@ -1052,6 +1065,7 @@ export default function App() {
       <AuthModal
         isOpen onSignedIn={handleSignedIn}
         arrivalNotice={sessionNotice} arrivalNoticeTone="warn"
+        navigate={navigate}
       />
     );
   }
@@ -1081,7 +1095,7 @@ export default function App() {
   }
 
   if (phase === 'loading-memberships' || phase === 'loading-data') {
-    return <LoadingScreen message="Loading your books…" />;
+    return <AppSkeleton />;
   }
 
   if (phase === 'onboarding') {
@@ -1098,7 +1112,12 @@ export default function App() {
 
   // phase === 'ready'
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)]">
+    <div className="min-h-screen bg-white/50">
+      {syncing && (
+        <div role="status" className="sync-line loading-late fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden">
+          <span className="sr-only">Updating your books</span>
+        </div>
+      )}
       <Sidebar
         currentTab={activeTab}
         onSelect={(t) => { navigate(pathForTab(t)); setMobileSidebarOpen(false); }}
@@ -1138,7 +1157,7 @@ export default function App() {
         )}
 
         <main>
-          <Suspense fallback={<LoadingScreen message="Loading your books…" />}>
+          <Suspense fallback={<ContentSkeleton />}>
             {/* Unknown URLs stay inside the app shell so its navigation remains available. */}
             {notFoundPath ? (
               <NotFoundView
@@ -1148,6 +1167,9 @@ export default function App() {
               />
             ) : lockedTabs.includes(activeTab) ? (
               <PlanLockedView role={userRole} section={TITLES[activeTab]} feature={activeTab} />
+            ) : syncing && activeTab === 'settings' ? (
+              // Its form copies the settings when it opens, so it waits for the live ones.
+              <ContentSkeleton />
             ) : (
               <>
                 {activeTab === 'dashboard' && (

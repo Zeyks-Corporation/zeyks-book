@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Tailwind names for the brand tokens below: bg-brand, text-brand, bg-brand-soft. */
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-hover: var(--brand-soft-hover);
+  --color-brand-border: var(--brand-border);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Typography & Design Tokens                                                 */
 /* -------------------------------------------------------------------------- */
@@ -10,6 +19,14 @@
     /* ---- Typography ---- */
     --font-display: 'Playfair Display', Georgia, serif;
     --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+    /* ---- Brand: the only place the brand colour is written ---- */
+    --brand-primary: #178664;
+    --brand-hover: #126B50;
+    --brand-soft: #F1F8F5;
+    --brand-soft-hover: #E5F3ED;
+    --brand-border: #C7E4D9;
+    --brand-glow: rgba(23, 134, 100, 0.14);
 
     /* ---- Semantic Colors: Light ---- */
     --bg: #FFFFFF;
@@ -24,8 +41,8 @@
     --label-tertiary: rgba(60, 60, 67, 0.75);
     --separator: rgba(60, 60, 67, 0.29);
     --separator-opaque: #C6C6C8;
-    --accent: #007AFF;
-    --accent-hover: #0066D6;
+    --accent: var(--brand-primary);
+    --accent-hover: var(--brand-hover);
     --fill: rgba(120, 120, 128, 0.2);
     --fill-secondary: rgba(120, 120, 128, 0.16);
     --destructive: #FF3B30;
@@ -60,7 +77,7 @@
   body {
     font-family: var(--font-body);
     color: var(--label);
-    background-color: var(--bg-secondary);
+    background-color: var(--bg);
     -webkit-font-smoothing: antialiased;
     /* Safe area insets for notched / Dynamic Island devices */
     padding:
@@ -72,6 +89,11 @@
 
   html {
     scroll-padding-top: 4rem;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--brand-primary);
   }
 
   /* Keyboard focus: accent-colored ring aligned with Apple conventions. */
@@ -105,7 +127,8 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-regular,
-  .glass-clear {
+  .glass-clear,
+  .frost {
     background: var(--bg) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -133,12 +156,6 @@
     box-shadow: var(--glass-shadow);
   }
 
-  .apple-ambient-glow {
-    background:
-      radial-gradient(ellipse 70% 40% at 50% -10%, rgba(0, 122, 255, 0.16), transparent 70%),
-      radial-gradient(ellipse 40% 30% at 80% 10%, rgba(88, 86, 214, 0.08), transparent 60%);
-  }
-
   .apple-canvas-window {
     background: var(--bg);
     border: 1px solid var(--separator);
@@ -161,7 +178,7 @@
   }
 
   .apple-card:hover {
-    border-color: rgba(0, 122, 255, 0.4);
+    border-color: var(--brand-border);
     box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.09), 0 2px 8px rgba(0, 0, 0, 0.03);
     transform: translateY(-2px);
   }
@@ -171,6 +188,90 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Landing hero and the site-wide ribbon                                       */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+  /* Frosted card for the public pages. Do not put it around anything that opens
+     a dialog: a backdrop-filter re-anchors `position: fixed` children to itself.
+     Phones get a slightly denser white and no blur, which is costly to redraw
+     over a moving background. */
+  .frost {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgb(226 232 240 / 0.8);
+  }
+  @media (min-width: 768px) {
+    .frost {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  }
+
+  .ease-smooth { transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* Gradients rather than blurred boxes: same soft look, no filter to repaint. */
+  /* Drawn 4% oversize, so the drift never shows an edge. */
+  .silk-ribbon {
+    animation: silk-drift 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .card-ribbon {
+    animation: card-ribbon-drift 12s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .preview-glow {
+    background:
+      radial-gradient(ellipse 33% 60% at 24% 50%, var(--brand-glow), transparent 72%),
+      radial-gradient(ellipse 33% 58% at 76% 44%, rgba(245, 158, 11, 0.12), transparent 72%);
+  }
+
+  .hero-rise { animation: hero-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise,
+    .card-ribbon,
+    .silk-ribbon { animation: none; }
+  }
+}
+
+@keyframes silk-drift {
+  from { transform: translate3d(-1.2%, 1%, 0) rotate(-0.4deg); }
+  to { transform: translate3d(1.2%, -1%, 0) rotate(0.4deg) scaleY(1.03); }
+}
+
+@keyframes card-ribbon-drift {
+  from { transform: translate3d(-10px, 4px, 0); }
+  to { transform: translate3d(10px, -4px, 0); }
+}
+
+.loading-late { animation: loading-late 200ms 500ms both; }
+
+/* A thin line across the top while the live books replace the saved copy. */
+.sync-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: sync-line 1.4s ease-in-out infinite;
+}
+
+@keyframes sync-line {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes loading-late {
+  from { opacity: 0; }
+}
+
+@keyframes hero-rise {
+  from { opacity: 0; transform: translate3d(0, 1rem, 0); }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -230,7 +331,10 @@
 /* Make sure the html document never overflows horizontally, even when a child
    forgets. Lets a misbehaving table scroll inside its own column instead of
    pushing the whole page sideways. */
-html, body { overflow-x: hidden; }
+html { overflow-x: hidden; }
+/* `clip`, not `hidden`: hidden on both makes body its own scroll container,
+   and every sticky bar then scrolls away with the page. */
+body { overflow-x: clip; }
 
 /* On tiny phones (< 360px), let headings shrink further so a single line never
    blows out the column. */
@@ -446,6 +550,17 @@ html, body { overflow-x: hidden; }
 /* -------------------------------------------------------------------------- */
 
 @media print {
+  /* Scroll reveals: paper shows everything, scrolled to or not. */
+  .animated-content,
+  .animated-content > * {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
   body {
     background: #fff !important;
     color: #000 !important;

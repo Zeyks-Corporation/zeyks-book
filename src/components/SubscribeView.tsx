@@ -18,8 +18,8 @@ export const SubscribeView: React.FC<{
 }> = ({ role, email, onHome, onSignOut }) => {
   const tierLabel = ROLE_LABEL[role ?? 'user'];
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] shadow-sm p-8 text-center space-y-5">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-md frost border rounded-[14px] shadow-sm p-8 text-center space-y-5">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fill-secondary)] text-[var(--label-secondary)]">
           <Lock size={20} strokeWidth={1.8} aria-hidden="true" />
         </div>

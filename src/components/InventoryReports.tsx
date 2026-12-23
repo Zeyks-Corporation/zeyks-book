@@ -111,7 +111,7 @@ const StockLedgerReport: React.FC<{
       </Badge>
     ) },
     { key: 'item', header: 'Item', render: (r) => itemName(r.itemId) },
-    { key: 'reason', header: 'Reason', width: 'w-32', render: (r) => <Badge tone="blue">{r.reason}</Badge> },
+    { key: 'reason', header: 'Reason', width: 'w-32', render: (r) => <Badge tone="brand">{r.reason}</Badge> },
     { key: 'quantity', header: 'Qty', align: 'right', width: 'w-20', render: (r) => <span className="tabular-nums">{r.quantity.toLocaleString('en-NP', { maximumFractionDigits: 2 })}</span> },
     { key: 'unitCost', header: 'Unit cost', align: 'right', width: 'w-28', render: (r) => r.unitCost !== null ? <Money value={r.unitCost} size="sm" muted /> : '—' },
     { key: 'notes', header: 'Notes', render: (r) => r.notes || '—' },
@@ -196,7 +196,7 @@ const FastMovingReport: React.FC<{ movements: InventoryMovement[]; items: Invent
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const enriched = ranked.map((r, idx) => ({ ...r, id: r.itemId, item: itemMap.get(r.itemId), rank: idx + 1 }));
   const columns: Column<typeof enriched[number]>[] = [
-    { key: 'rank', header: '#', width: 'w-12', render: (r) => <Badge tone="blue">{r.rank}</Badge> },
+    { key: 'rank', header: '#', width: 'w-12', render: (r) => <Badge tone="brand">{r.rank}</Badge> },
     { key: 'name', header: 'Item', render: (r) => r.item ? `${r.item.sku} — ${r.item.name}` : r.itemId },
     { key: 'soldQty', header: 'Sold (30d)', align: 'right', render: (r) => <span className="tabular-nums">{r.soldQty.toLocaleString('en-NP', { maximumFractionDigits: 2 })}</span> },
   ];
@@ -245,7 +245,7 @@ const DeadStockReport: React.FC<{ rows: InventoryStockRow[]; movements: Inventor
 };
 
 const Tile: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-  <div className="rounded-[12px] bg-[var(--bg)] border border-[var(--separator)] p-3">
+  <div className="rounded-[12px] bg-white/90 border border-[var(--separator)] p-3">
     <p className="text-[12px] leading-[16px] text-[var(--label-secondary)]">{label}</p>
     <p className="mt-1 text-[18px] leading-[24px] font-semibold text-[var(--label)]">{value}</p>
   </div>

@@ -14,12 +14,15 @@
     "test": "node tests/run.mjs"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.1",
+    "@hugeicons/react": "^1.1.11",
     "@neon/config": "^1.8.2",
     "@neon/env": "^1.4.7",
     "@neondatabase/neon-js": "^0.7.0-beta",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase-admin": "^14.5.0",
+    "gsap": "^3.15.1",
     "jose": "^6.2.12",
     "lucide-react": "^0.546.0",
     "pg": "^8.23.0",
@@ -29,6 +32,7 @@
     "resend": "^6.28.1"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.117.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
@@ -38,8 +42,7 @@
     "playwright": "^1.63.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.7.2",
-    "vite": "^6.0.0",
-    "@supabase/supabase-js": "^2.117.2"
+    "vite": "^6.0.0"
   },
   "overrides": {
     "uuid": "^11.1.1"

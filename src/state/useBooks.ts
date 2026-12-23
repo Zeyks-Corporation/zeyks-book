@@ -56,6 +56,8 @@ const err = (message: string): { ok: false; message: string } => ({ ok: false, m
 
 /** Every write path says the same thing while the offline view is up. */
 const OFFLINE_MSG = 'You are offline. This is a read-only copy of your books from the last sync — reconnect to make changes.';
+/** And this while the last synced copy is up and the live rows are on their way. */
+const SYNCING_MSG = 'Your books are still updating. Please try again in a moment.';
 
 export function useBooks() {
   const [storageError] = useState<string | null>(null);
@@ -102,10 +104,20 @@ export function useBooks() {
   const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
   /** Mirror for the action callbacks, so no memo list needs `offline` as a dep. */
   const offlineRef = useRef(false);
-  const setOfflineMode = useCallback((value: boolean, savedAt: string | null = null) => {
-    offlineRef.current = value;
-    setOffline(value);
-    setOfflineSavedAt(savedAt);
+  /**
+   * The same read-only copy, shown for a moment at start-up while the live rows
+   * load. Writes refuse here too: a row posted now would be overwritten on
+   * screen by the load already in flight, and a new reference number would be
+   * worked out from an old list.
+   */
+  const [syncing, setSyncing] = useState(false);
+  const readOnlyReason = useRef(OFFLINE_MSG);
+  const setBooksMode = useCallback((mode: 'live' | 'offline' | 'syncing', savedAt: string | null = null) => {
+    offlineRef.current = mode !== 'live';
+    readOnlyReason.current = mode === 'syncing' ? SYNCING_MSG : OFFLINE_MSG;
+    setOffline(mode === 'offline');
+    setSyncing(mode === 'syncing');
+    setOfflineSavedAt(mode === 'offline' ? savedAt : null);
   }, []);
 
   /**
@@ -137,10 +149,7 @@ export function useBooks() {
       setGatewayTxns(data.gatewayTransactions);
       setJournalEntries(data.journalEntries);
       setLoadedBusinessId(businessId);
-      setOfflineMode(false);
-      // Keep a read-only copy for the next time the network is gone. Best-effort:
-      // a failed cache write never breaks the live load that already succeeded.
-      void cacheOfflineBooks(businessId, data);
+      setBooksMode('live');
       return true;
     } catch (e) {
       // A failure of a load that no longer belongs to the current session is
@@ -152,18 +161,42 @@ export function useBooks() {
     } finally {
       setIsLoadingCloud(false);
     }
-  }, [setOfflineMode]);
+  }, [setBooksMode]);
 
   /**
-   * Open the books from the offline cache, exactly as they were at last sync.
+   * Keep a read-only copy for the next refresh, and for when the network is gone.
+   *
+   * It follows the live rows rather than only the load, so a sale recorded a
+   * moment ago is already in the copy the next refresh opens with. Best-effort:
+   * a failed cache write never touches the books themselves.
+   */
+  useEffect(() => {
+    if (!loadedBusinessId || offline || syncing) return;
+    void cacheOfflineBooks(loadedBusinessId, {
+      accounts, customers, suppliers, sales: rawSales, purchases: rawPurchases,
+      expenses, payments, gatewayTransactions: gatewayTxns, journalEntries,
+    });
+  }, [
+    loadedBusinessId, offline, syncing, accounts, customers, suppliers, rawSales, rawPurchases,
+    expenses, payments, gatewayTxns, journalEntries,
+  ]);
+
+  /**
+   * Open the books from the copy on this device, exactly as they were at last sync:
+   * because the network is gone (`offline`), or to have something to read while
+   * the live rows load (`syncing`).
    *
    * Returns false when nothing usable is cached, which leaves the caller to the
-   * ordinary error path. On success the store is flagged `offline`: reads work,
-   * every write refuses until a real cloud load clears the flag.
+   * ordinary error path. On success reads work, and every write refuses until a
+   * real cloud load clears the flag.
    */
-  const loadFromOffline = useCallback(async (businessId: string): Promise<boolean> => {
+  const loadFromOffline = useCallback(async (
+    businessId: string,
+    mode: 'offline' | 'syncing' = 'offline',
+    stillCurrent?: () => boolean,
+  ): Promise<boolean> => {
     const record = await readOfflineBooks(businessId);
-    if (!record) return false;
+    if (!record || (stillCurrent && !stillCurrent())) return false;
     const data = record.data;
     setAccounts(data.accounts);
     setCustomers(data.customers);
@@ -175,9 +208,9 @@ export function useBooks() {
     setGatewayTxns(data.gatewayTransactions);
     setJournalEntries(data.journalEntries);
     setLoadedBusinessId(businessId);
-    setOfflineMode(true, record.savedAt);
+    setBooksMode(mode, record.savedAt);
     return true;
-  }, [setOfflineMode]);
+  }, [setBooksMode]);
 
 
   /* ---------------------------------------------------------------------- */
@@ -286,7 +319,7 @@ export function useBooks() {
   /* ---------------------------------------------------------------------- */
 
   const addSale = useCallback(async (draft: SaleDraft): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -344,7 +377,7 @@ export function useBooks() {
   }, [business.id, customers, journalEntries, payments, rawSales, refFor]);
 
   const addPurchase = useCallback(async (draft: PurchaseDraft): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -424,7 +457,7 @@ export function useBooks() {
       idempotencyKey?: string | null;
     },
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -488,7 +521,7 @@ export function useBooks() {
       idempotencyKey?: string | null;
     },
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -547,7 +580,7 @@ export function useBooks() {
     kind: VoidableDocumentKind,
     id: string,
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -597,7 +630,7 @@ export function useBooks() {
    * another tenant's row) changes nothing and reports why.
    */
   const voidPayment = useCallback(async (id: string): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id) {
       return err('No active business selected.');
     }
@@ -639,7 +672,7 @@ export function useBooks() {
     linkedSaleId: string;
     customerName?: string;
   }): Promise<GatewayStartResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!isSupported('gateway')) return unsupported('gateway', 'Collecting online');
     if (!business.id || business.id === emptyBusiness.id) {
       return err('No active business selected.');
@@ -678,7 +711,7 @@ export function useBooks() {
     txnId: string,
     verification: ProviderVerification,
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!isSupported('gateway')) return unsupported('gateway', 'Collecting online');
     if (!business.id || business.id === emptyBusiness.id) {
       return err('No active business selected.');
@@ -709,7 +742,7 @@ export function useBooks() {
   /* ---------------------------------------------------------------------- */
 
   const addAccount = useCallback(async (draft: Omit<Account, 'id' | 'businessId' | 'isActive'>): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!isSupported('accounts')) return unsupported('accounts', 'Adding an account');
     if (accounts.some((a) => a.code === draft.code)) return err(`Account code ${draft.code} is already in use.`);
     if (!/^\d{4}$/.test(draft.code)) return err('Account codes are four digits.');
@@ -724,7 +757,7 @@ export function useBooks() {
   }, [accounts, business.id]);
 
   const archiveAccount = useCallback(async (id: string): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!isSupported('accounts')) return unsupported('accounts', 'Archiving an account');
     const account = accounts.find((a) => a.id === id);
     if (!account) return err('That account no longer exists.');
@@ -743,7 +776,7 @@ export function useBooks() {
     id: string,
     changes: Pick<Account, 'name' | 'description'>,
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!isSupported('accounts')) return unsupported('accounts', 'Editing an account');
     const account = accounts.find((a) => a.id === id);
     if (!account) return err('That account no longer exists.');
@@ -805,8 +838,8 @@ export function useBooks() {
     setAccounts([]);
     setLoadedBusinessId(null);
     setBusiness(emptyBusiness);
-    setOfflineMode(false);
-  }, [setOfflineMode]);
+    setBooksMode('live');
+  }, [setBooksMode]);
 
   /**
    * Persist business settings through Postgres (RLS enforces OWNER).
@@ -818,7 +851,7 @@ export function useBooks() {
   const saveBusinessSettings = useCallback(async (
     patch: BusinessSettingsPatch,
   ): Promise<ActionResult> => {
-    if (offlineRef.current) return err(OFFLINE_MSG);
+    if (offlineRef.current) return err(readOnlyReason.current);
     if (!business.id || business.id === emptyBusiness.id) {
       return err('No active business selected.');
     }
@@ -835,6 +868,8 @@ export function useBooks() {
     isLoadingCloud, cloudError,
     // offline (Phase 1: read-only last-synced copy)
     offline, offlineSavedAt, loadFromOffline,
+    // the same copy, while the live rows are still loading
+    syncing,
     // derived
     balances, integrityIssues, controlIntegrity, receivableByCustomer, payableBySupplier,
     openInvoices, openBills, currentFy, defaultRange, storageError, lookup,

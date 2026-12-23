@@ -12,7 +12,7 @@ export const Money: React.FC<{
 }> = ({ value, symbol = 'NPR', size = 'md', muted = false, className = '' }) => {
   const sizes = {
     sm: 'text-[13px]', md: 'text-[15px] font-medium',
-    lg: 'text-[20px] font-semibold tracking-tight', xl: 'text-[28px] lg:text-[34px] font-semibold tracking-tight',
+    lg: 'text-[20px] font-semibold tracking-tight', xl: 'text-[28px] lg:text-[22px] xl:text-[26px] font-semibold tracking-tight',
   };
   const tone = muted ? 'text-[var(--label-secondary)]' : value < 0 ? 'text-[var(--destructive)]' : 'text-[var(--label)]';
   return <span className={`whitespace-nowrap tabular-nums ${sizes[size]} ${tone} ${className}`}>{formatNpr(value, symbol)}</span>;
@@ -201,14 +201,14 @@ export const Button: React.FC<
   );
 };
 
-export const Badge: React.FC<{ tone?: 'neutral' | 'green' | 'amber' | 'rose' | 'blue'; children: React.ReactNode }> =
+export const Badge: React.FC<{ tone?: 'neutral' | 'green' | 'amber' | 'rose' | 'brand'; children: React.ReactNode }> =
   ({ tone = 'neutral', children }) => {
     const tones = {
       neutral: 'bg-[var(--fill-secondary)] text-[var(--label-secondary)]',
       green: 'bg-[var(--success-bg)] text-[var(--success)]',
       amber: 'bg-[var(--warning-bg)] text-[var(--warning)]',
       rose: 'bg-[var(--destructive-bg)] text-[var(--destructive)]',
-      blue: 'bg-[var(--accent)]/10 text-[var(--accent)]',
+      brand: 'bg-[var(--accent)]/10 text-[var(--accent)]',
     };
     return <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${tones[tone]}`}>{children}</span>;
   };
@@ -364,7 +364,7 @@ export function DataTable<T extends { id: string }>({
         />
       </div>
 
-      <div className="overflow-x-auto border border-[var(--separator)] rounded-[12px] bg-[var(--bg)]">
+      <div className="overflow-x-auto border border-[var(--separator)] rounded-[12px] bg-white/90">
         <table className="w-full text-[13px]">
           <thead className="bg-[var(--bg-secondary)]/80 text-[var(--label-secondary)] border-b border-[var(--separator)]">
             <tr>

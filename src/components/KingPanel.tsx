@@ -44,8 +44,8 @@ export const KingPanel: React.FC<{
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)]">
-      <header className="h-14 border-b border-[var(--separator)] bg-[var(--bg)] sticky top-0 z-20 flex items-center gap-3 px-4">
+    <div className="min-h-screen">
+      <header className="h-14 border-b border-[var(--separator)] bg-white/90 backdrop-blur-md sticky top-0 z-20 flex items-center gap-3 px-4">
         <ShieldCheck size={18} className="text-[var(--accent)]" aria-hidden="true" />
         <h1 className="text-[17px] font-semibold text-[var(--label)] grow">Admin panel</h1>
         <button type="button" onClick={() => void load()} disabled={loading}
@@ -58,14 +58,14 @@ export const KingPanel: React.FC<{
         </button>
       </header>
       <main className="max-w-5xl mx-auto px-4 py-8 sm:px-6">
-        <div className="bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] p-6">
+        <div className="bg-white/90 border border-[var(--separator)] rounded-[14px] p-6">
           <h2 className="text-[22px] font-bold text-[var(--label)]">Users</h2>
           <p className="mt-2 text-[14px] text-[var(--label-secondary)]">
             Customers sign in with Google. New accounts start locked. Assign Plus or Premium and staff access in Neon’s public.profiles table.
           </p>
         </div>
         {error && <div className="mt-6"><Callout tone="error">{error}</Callout></div>}
-        <div className="mt-6 bg-[var(--bg)] border border-[var(--separator)] rounded-[14px] overflow-x-auto">
+        <div className="mt-6 bg-white/90 border border-[var(--separator)] rounded-[14px] overflow-x-auto">
           <table className="w-full text-[14px] min-w-[580px]">
             <thead><tr className="text-left text-[12px] uppercase text-[var(--label-tertiary)] border-b border-[var(--separator)]">
               <th className="px-4 py-3">Email</th><th className="px-4 py-3">Name</th>

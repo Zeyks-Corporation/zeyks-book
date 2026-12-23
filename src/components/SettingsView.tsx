@@ -239,7 +239,7 @@ export const SettingsView: React.FC<{
         {!isSupported('accounts') && (
           <Callout tone="warn">{unsupportedMessage('Editing the chart of accounts')}</Callout>
         )}
-        <div className="overflow-x-auto border border-[var(--separator)] rounded-lg bg-[var(--bg)]">
+        <div className="overflow-x-auto border border-[var(--separator)] rounded-lg bg-white/90">
           <table className="w-full text-xs">
             <thead className="bg-[var(--fill-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
               <tr>
