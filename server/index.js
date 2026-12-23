@@ -52,6 +52,7 @@ import {
   authorizeInvoice, authorizeReferences, claimedRefs, requireCaller, warnIfUnconfigured,
 } from './auth.js';
 import { booksHandler } from './books/handler.js';
+import { visitHandler } from './visits.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -63,6 +64,8 @@ const MODE = process.env.PAYMENT_MODE === 'live' ? 'live' : 'sandbox';
 app.post('/api/db', express.json({ limit: '4mb' }), booksHandler);
 
 app.use(express.json({ limit: '256kb' }));
+
+app.post('/api/visit', visitHandler);
 
 // Ensure serverless rewrites without /api prefix reach the Express routes
 app.use((req, _res, next) => {

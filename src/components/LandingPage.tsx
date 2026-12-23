@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { ArchitectureSection } from './ArchitectureSection';
-import { LedgerPreview } from './LedgerPreview';
+import { DashboardPreview } from './DashboardPreview';
 import {
   ArrowRightIcon,
   ScaleIcon,
@@ -65,7 +65,7 @@ export const LandingPage: React.FC<{
 
           <div className="hero-rise relative mx-auto mt-12 max-w-[1180px] [animation-delay:240ms]">
             <div aria-hidden="true" className="preview-glow pointer-events-none absolute -inset-x-64 -inset-y-32 -z-10" />
-            <LedgerPreview />
+            <DashboardPreview />
           </div>
         </div>
       </section>

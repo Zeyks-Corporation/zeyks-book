@@ -20,6 +20,7 @@ import { SubscribeView } from './components/SubscribeView';
 import { KingPanel } from './components/KingPanel';
 import { isPayingTier, roleCanWrite, roleHasFeature, paywallHoldsAccount, WHATSAPP_PLAN_URL, type AppRole } from './lib/roles';
 import { defaultAccounts } from './data/initialData';
+import { countVisit, visitPage } from './lib/visits';
 import { PlanLockedView } from './components/UpgradeViews';
 import { gateway, GatewayConfig, takePending } from './services/paymentGateway';
 import { useRoute } from './lib/useRoute';
@@ -874,6 +875,11 @@ export default function App() {
   useEffect(() => {
     if (redirect) navigate(redirect, { replace: true });
   }, [redirect, navigate]);
+
+  // Counted once it is known which page is really shown, so a signed-in person
+  // on their way from `/` to their books is one page, not two.
+  const countedPage = redirect || phase === 'checking-session' ? null : visitPage(route, path);
+  useEffect(() => { if (countedPage) countVisit(countedPage); }, [countedPage]);
 
   /**
    * When a signed-in user lands on /pricing they can pick a plan. Until the

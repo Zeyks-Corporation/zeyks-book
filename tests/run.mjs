@@ -7058,11 +7058,35 @@ test('the staff panel changes plans through the server only, and never staff acc
   assert(!/\.update\(|\.insert\(/.test(king), 'the panel writes no row itself');
   const server = withoutComments(readProjectFile('server/books/business.js'));
   const action = server.slice(server.indexOf('export async function setUserRole'), server.indexOf('export const SETTINGS'));
-  assert(action.indexOf("staff.get('is_staff') !== true") > 0
-    && action.indexOf("staff.get('is_staff') !== true") < action.indexOf('tx.update('),
+  assert(/profile\.get\('is_staff'\) !== true/.test(server) && action.indexOf('requireStaff(staff)') > 0
+    && action.indexOf('requireStaff(staff)') < action.indexOf('tx.update('),
     'the server checks the caller is staff before it writes');
   assert(/tx\.update\(ref, \{ role \}\)/.test(action), 'only the plan is written, so staff cannot create staff');
   assert(/collection\('role_changes'\)/.test(action), 'and who changed it is kept');
+});
+
+test('visits keep only public addresses and look a provider up without the full one', async () => {
+  const { publicAddress, networkOf, providerName } = await import('../server/visits.js');
+  const from = (value) => publicAddress({ 'x-forwarded-for': value });
+  assertEqual(from('27.34.68.9, 10.0.0.1'), '27.34.68.9');
+  assertEqual(from('2400:1A00:B060::7'), '2400:1a00:b060::7');
+  for (const none of [undefined, '', 'nonsense', '127.0.0.1', '10.1.2.3', '192.168.1.4', '172.20.0.1', '::1', 'fe80::1']) {
+    assertEqual(from(none), null, `kept ${none}`);
+  }
+  assertEqual(networkOf('27.34.68.9'), '27.34.68.0', 'the last part never leaves the server');
+  assertEqual(networkOf('2400:1a00:b060:1:2:3:4:5'), '2400:1a00:b060::');
+  assertEqual(networkOf('2400::5'), '2400:0:0::');
+  assertEqual(providerName('WLINK-NEPAL-AS-AP - WorldLink Communications Pvt Ltd'), 'WorldLink Communications Pvt Ltd');
+  assertEqual(providerName(null), null);
+});
+
+test('only staff read visits, and the privacy page says they are kept', () => {
+  const visits = withoutComments(readProjectFile('server/visits.js'));
+  const read = visits.slice(visits.indexOf('export async function readVisits'));
+  assert(read.indexOf('requireStaff(') > 0 && read.indexOf('requireStaff(') < read.indexOf("collection('site_visits')"),
+    'staff is checked before anything is read');
+  assert(/KEEP_DAYS = 30/.test(visits) && /IP address[^.]*up to 30 days/.test(readProjectFile('src/components/PrivacyPage.tsx')),
+    'what is kept and for how long is stated truthfully');
 });
 
 test('the staff panel only shows existing accounts', () => {

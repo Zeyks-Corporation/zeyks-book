@@ -3,6 +3,7 @@ import { ShieldCheck, RefreshCw, LogOut } from 'lucide-react';
 import { cloud } from '../lib/firebase';
 import { ALL_ROLES, ROLE_LABEL, type AppRole } from '../lib/roles';
 import { Button, Callout } from './ui';
+import { VisitorsPanel } from './VisitorsPanel';
 
 interface ProfileRow {
   id: string;
@@ -41,7 +42,11 @@ const PlanCell: React.FC<{
   );
 };
 
-/** Hidden staff panel: every account, and the plan it is on. */
+const SECTIONS = [
+  { id: 'users', label: 'Users' }, { id: 'visitors', label: 'Visitors' }, { id: 'addresses', label: 'IP addresses' },
+] as const;
+
+/** Hidden staff panel: accounts and their plans, and who visits the site. */
 export const KingPanel: React.FC<{
   currentPath: string;
   navigate: (to: string) => void;
@@ -52,6 +57,8 @@ export const KingPanel: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [section, setSection] = useState<(typeof SECTIONS)[number]['id']>('users');
+  const [reload, setReload] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -91,7 +98,7 @@ export const KingPanel: React.FC<{
       <header className="h-14 border-b border-[var(--separator)] bg-white/90 backdrop-blur-md sticky top-0 z-20 flex items-center gap-3 px-4">
         <ShieldCheck size={18} className="text-[var(--accent)]" aria-hidden="true" />
         <h1 className="text-[17px] font-semibold text-[var(--label)] grow">Admin panel</h1>
-        <button type="button" onClick={() => void load()} disabled={loading}
+        <button type="button" onClick={() => { void load(); setReload((now) => now + 1); }} disabled={loading}
           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--separator)] px-3 py-1.5 text-[13px]">
           <RefreshCw size={13} aria-hidden="true" /> Refresh
         </button>
@@ -101,6 +108,16 @@ export const KingPanel: React.FC<{
         </button>
       </header>
       <main className="max-w-5xl mx-auto px-4 py-8 sm:px-6">
+        <nav aria-label="Admin sections" className="mb-6 flex gap-2 overflow-x-auto">
+          {SECTIONS.map(({ id, label }) => (
+            <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}
+              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-[14px] font-medium ${section === id ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--separator)] bg-white/90 text-[var(--label-secondary)] hover:text-[var(--label)]'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        {section !== 'users' && <VisitorsPanel key={reload} show={section} />}
+        {section === 'users' && <>
         <div className="bg-white/90 border border-[var(--separator)] rounded-[14px] p-6">
           <h2 className="text-[22px] font-bold text-[var(--label)]">Users</h2>
           <p className="mt-2 text-[14px] text-[var(--label-secondary)]">
@@ -131,6 +148,7 @@ export const KingPanel: React.FC<{
             </tbody>
           </table>
         </div>
+        </>}
         <div className="mt-8 flex justify-center"><Button variant="secondary" onClick={() => navigate('/dashboard')}>Open books</Button></div>
       </main>
     </div>

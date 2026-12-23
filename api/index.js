@@ -174,7 +174,14 @@ export default async function handler(req, res) {
       return booksHandler(req, res);
     }
 
-    // 4. Payment routes belong to the Express app, which needs a Node host.
+    // 4. One page opened. Answers 204 whatever happens.
+    if (req.method === 'POST' && matchesPath('/api/visit')) {
+      const { visitHandler } = await import('../server/visits.js');
+      req.body = await parseBody(req);
+      return visitHandler(req, res);
+    }
+
+    // 5. Payment routes belong to the Express app, which needs a Node host.
     if (matchesPath('/api/payments') || matchesPath('/payments')) {
       req.url = url;
       try {

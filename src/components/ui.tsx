@@ -12,7 +12,7 @@ export const Money: React.FC<{
 }> = ({ value, symbol = 'NPR', size = 'md', muted = false, className = '' }) => {
   const sizes = {
     sm: 'text-[13px]', md: 'text-[15px] font-medium',
-    lg: 'text-[20px] font-semibold tracking-tight', xl: 'text-[28px] lg:text-[22px] xl:text-[26px] font-semibold tracking-tight',
+    lg: 'text-[20px] font-semibold tracking-tight', xl: 'text-[20px] sm:text-[28px] lg:text-[22px] xl:text-[26px] font-semibold tracking-tight',
   };
   const tone = muted ? 'text-[var(--label-secondary)]' : value < 0 ? 'text-[var(--destructive)]' : 'text-[var(--label)]';
   return <span className={`whitespace-nowrap tabular-nums ${sizes[size]} ${tone} ${className}`}>{formatNpr(value, symbol)}</span>;

@@ -17,6 +17,7 @@ import {
   recordAdjustment, updateItem,
 } from './premium.js';
 import { insertRow, runReads, updateRow } from './tables.js';
+import { readVisits } from '../visits.js';
 
 const MAX_OPS = 40;
 
@@ -54,8 +55,10 @@ async function runWrite(db, caller, op) {
       await adminAuth().revokeRefreshTokens(caller.id);
       return null;
     }
-    const action = Object.hasOwn(ACTIONS, op.name) ? ACTIONS[op.name] : refuse('Unknown action');
     const args = op.args && typeof op.args === 'object' ? op.args : {};
+    // Asks another service for provider names, so it cannot sit in a transaction.
+    if (op.name === 'read_visits') return readVisits(db, caller, args);
+    const action = Object.hasOwn(ACTIONS, op.name) ? ACTIONS[op.name] : refuse('Unknown action');
     return db.runTransaction((tx) => action(tx, db, caller, args));
   }
   if (op.kind === 'insert') return db.runTransaction((tx) => insertRow(tx, db, caller, op));

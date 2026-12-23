@@ -896,3 +896,10 @@ The same can be done by hand in **Firebase console → Firestore Database →
 | `is_staff` | `true` | may open the staff panel at `/king` and change plans |
 
 The change applies from the person's next request.
+
+### Visits
+
+`POST /api/visit` counts each page opened (`server/visits.js`). `/king` shows staff
+the totals per day (`site_days`, no addresses) and the addresses with their
+provider (`site_visits`, removed after 30 days). The privacy page says so; keep the
+two in step.

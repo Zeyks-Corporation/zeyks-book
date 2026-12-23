@@ -73,6 +73,13 @@ export async function claimProfile(tx, db, caller) {
 
 const ROLES = ['user', ...PAID_ROLES];
 
+/** Refuse unless this profile, freshly read, belongs to staff. */
+export function requireStaff(profile) {
+  if (!profile.exists || profile.get('is_staff') !== true || profile.get('archived_at')) {
+    refuse('Only staff can do this', '42501');
+  }
+}
+
 /**
  * Staff give, change or take away a customer's plan.
  *
@@ -82,9 +89,7 @@ const ROLES = ['user', ...PAID_ROLES];
  */
 export async function setUserRole(tx, db, caller, args) {
   const staff = await tx.get(profileRef(db, caller.id));
-  if (!staff.exists || staff.get('is_staff') !== true || staff.get('archived_at')) {
-    refuse('Only staff can change plans', '42501');
-  }
+  requireStaff(staff);
   const role = args.p_role;
   if (!ROLES.includes(role)) refuse('Choose Starter, Plus or Premium');
   const missing = 'That user could not be found';
