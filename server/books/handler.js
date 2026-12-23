@@ -10,7 +10,7 @@
 import { adminAuth, firebaseConfigured, firestore, verifyIdentity } from '../firebaseAdmin.js';
 import { AUTH_MESSAGES, parseBearer } from '../auth.js';
 import { BookError, refuse } from './errors.js';
-import { claimProfile, createBusiness, setTrackInventory } from './business.js';
+import { claimProfile, createBusiness, setTrackInventory, setUserRole } from './business.js';
 import { postExpense, postPayment, postPurchase, postSale, voidDocument, voidPayment } from './posting.js';
 import {
   archiveItem, createItem, finalizeReconciliation, generateRecurring, postDepreciation,
@@ -23,6 +23,7 @@ const MAX_OPS = 40;
 const ACTIONS = {
   claim_profile: claimProfile,
   create_business: createBusiness,
+  set_user_role: setUserRole,
   post_sale: postSale,
   post_purchase: postPurchase,
   post_expense: postExpense,

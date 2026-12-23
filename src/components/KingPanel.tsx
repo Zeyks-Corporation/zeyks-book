@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, RefreshCw, LogOut } from 'lucide-react';
 import { cloud } from '../lib/firebase';
-import { ROLE_LABEL, type AppRole } from '../lib/roles';
+import { ALL_ROLES, ROLE_LABEL, type AppRole } from '../lib/roles';
 import { Button, Callout } from './ui';
 
 interface ProfileRow {
@@ -13,7 +13,35 @@ interface ProfileRow {
   created_at: string;
 }
 
-/** Hidden, read-only staff directory. Plans and staff access are set in Firestore. */
+/** The plan cell: choose, then save. Nothing changes until Save is pressed. */
+const PlanCell: React.FC<{
+  row: ProfileRow;
+  onSave: (row: ProfileRow, role: AppRole) => Promise<void>;
+}> = ({ row, onSave }) => {
+  const [choice, setChoice] = useState<AppRole>(row.role);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setChoice(row.role); }, [row.role]);
+  const save = async () => {
+    setSaving(true);
+    await onSave(row, choice);
+    setSaving(false);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <select aria-label={`Plan for ${row.email}`} value={choice} disabled={saving}
+        onChange={(event) => setChoice(event.target.value as AppRole)}
+        className="min-h-[44px] rounded-[10px] border border-[var(--separator)] bg-[var(--bg)] px-3 text-base sm:text-[14px] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30">
+        {ALL_ROLES.map((role) => <option key={role} value={role}>{role === 'user' ? 'View only' : ROLE_LABEL[role]}</option>)}
+      </select>
+      {choice !== row.role && <>
+        <Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+        <Button variant="ghost" onClick={() => setChoice(row.role)} disabled={saving}>Cancel</Button>
+      </>}
+    </div>
+  );
+};
+
+/** Hidden staff panel: every account, and the plan it is on. */
 export const KingPanel: React.FC<{
   currentPath: string;
   navigate: (to: string) => void;
@@ -22,10 +50,13 @@ export const KingPanel: React.FC<{
   const [rows, setRows] = useState<ProfileRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setSaved(null);
     try {
       const { data, error: loadError } = await cloud.from('profiles')
         .select('id, email, full_name, role, is_staff, created_at')
@@ -42,6 +73,18 @@ export const KingPanel: React.FC<{
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const changePlan = useCallback(async (row: ProfileRow, role: AppRole) => {
+    setError(null);
+    setSaved(null);
+    const { error: saveError } = await cloud.rpc('set_user_role', { p_user_id: row.id, p_role: role });
+    if (saveError) { setError(`${row.email}: ${saveError.message}`); return; }
+    setRows((now) => now?.map((item) => (item.id === row.id ? { ...item, role } : item)) ?? now);
+    setSaved(`${row.email} is now ${role === 'user' ? 'view only' : `on ${ROLE_LABEL[role]}`}.`);
+  }, []);
+
+  const wanted = search.trim().toLowerCase();
+  const shown = rows?.filter((row) => !wanted || `${row.email} ${row.full_name}`.toLowerCase().includes(wanted));
 
   return (
     <div className="min-h-screen">
@@ -61,24 +104,28 @@ export const KingPanel: React.FC<{
         <div className="bg-white/90 border border-[var(--separator)] rounded-[14px] p-6">
           <h2 className="text-[22px] font-bold text-[var(--label)]">Users</h2>
           <p className="mt-2 text-[14px] text-[var(--label-secondary)]">
-            Customers sign in with Google. New accounts are view only. Assign Plus or Premium and staff access in the Firestore profiles collection.
+            Customers sign in with Google. New accounts are view only until you give them Plus or Premium. They see a change when they refresh the page, and their books are kept either way. Staff access can only be given in Firebase.
           </p>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search users" placeholder="Search by email or name"
+            className="mt-4 min-h-[44px] w-full max-w-sm rounded-[10px] border border-[var(--separator)] bg-[var(--bg)] px-3 text-base sm:text-[14px] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30" />
         </div>
         {error && <div className="mt-6"><Callout tone="error">{error}</Callout></div>}
+        {saved && <div className="mt-6" role="status"><Callout tone="info">{saved}</Callout></div>}
         <div className="mt-6 bg-white/90 border border-[var(--separator)] rounded-[14px] overflow-x-auto">
-          <table className="w-full text-[14px] min-w-[580px]">
+          <table className="w-full text-[14px] min-w-[760px]">
             <thead><tr className="text-left text-[12px] uppercase text-[var(--label-tertiary)] border-b border-[var(--separator)]">
               <th className="px-4 py-3">Email</th><th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Joined</th><th className="px-4 py-3">Plan</th><th className="px-4 py-3">Staff</th>
             </tr></thead>
             <tbody>
               {rows === null && <tr><td colSpan={5} className="px-4 py-6 text-center">Loading…</td></tr>}
-              {rows?.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center">No profiles yet.</td></tr>}
-              {rows?.map((row) => <tr key={row.id} className="border-b border-[var(--separator)] last:border-0">
+              {shown?.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center">{wanted ? 'No user matches that search.' : 'No profiles yet.'}</td></tr>}
+              {shown?.map((row) => <tr key={row.id} className="border-b border-[var(--separator)] last:border-0">
                 <td className="px-4 py-3 font-medium">{row.email}</td>
                 <td className="px-4 py-3">{row.full_name || '—'}</td>
                 <td className="px-4 py-3">{new Date(row.created_at).toLocaleDateString()}</td>
-                <td className="px-4 py-3">{ROLE_LABEL[row.role] ?? 'Locked'}</td>
+                <td className="px-4 py-3"><PlanCell row={row} onSave={changePlan} /></td>
                 <td className="px-4 py-3">{row.is_staff ? 'Yes' : 'No'}</td>
               </tr>)}
             </tbody>

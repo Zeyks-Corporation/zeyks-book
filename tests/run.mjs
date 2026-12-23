@@ -7050,11 +7050,19 @@ test('nothing in the client reaches a public password sign-up', () => {
   }
 });
 
-test('the staff panel cannot assign plans or create password accounts', () => {
+test('the staff panel changes plans through the server only, and never staff access', () => {
   const king = withoutComments(readProjectFile('src/components/KingPanel.tsx'));
   assert(!/createAuthUser\(|create_managed_user|PASSWORD_ALPHABET|crypto\.getRandomValues/.test(king),
     'Google accounts and database assignments need no password creation controls');
-  assert(!/setRole\(|p_role:|updateProfileRole/.test(king), 'staff cannot assign plans in the panel');
+  assert(/rpc\('set_user_role', \{ p_user_id: row\.id, p_role: role \}\)/.test(king), 'a plan changes through one server action');
+  assert(!/\.update\(|\.insert\(/.test(king), 'the panel writes no row itself');
+  const server = withoutComments(readProjectFile('server/books/business.js'));
+  const action = server.slice(server.indexOf('export async function setUserRole'), server.indexOf('export const SETTINGS'));
+  assert(action.indexOf("staff.get('is_staff') !== true") > 0
+    && action.indexOf("staff.get('is_staff') !== true") < action.indexOf('tx.update('),
+    'the server checks the caller is staff before it writes');
+  assert(/tx\.update\(ref, \{ role \}\)/.test(action), 'only the plan is written, so staff cannot create staff');
+  assert(/collection\('role_changes'\)/.test(action), 'and who changed it is kept');
 });
 
 test('the staff panel only shows existing accounts', () => {

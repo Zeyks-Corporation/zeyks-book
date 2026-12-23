@@ -3,7 +3,7 @@
 import { refuse } from './errors.js';
 import { Decimal, rupees } from './decimal.js';
 import {
-  PAID_ROLES, businessRef, membershipRef, newId, nowIso, openForWriting, profileRef, text, wholeNumber,
+  PAID_ROLES, businessRef, docId, membershipRef, newId, nowIso, openForWriting, profileRef, text, wholeNumber,
 } from './core.js';
 
 const CHART = [
@@ -69,6 +69,36 @@ export async function claimProfile(tx, db, caller) {
   }
   for (const old of earlier) tx.update(old.ref, { archived_at: old.get('archived_at') ?? nowIso(), is_staff: false });
   return caller.id;
+}
+
+const ROLES = ['user', ...PAID_ROLES];
+
+/**
+ * Staff give, change or take away a customer's plan.
+ *
+ * Staff access itself is not grantable here: `is_staff` is only ever set in the
+ * Firebase console, so one staff account can never create another. Each change
+ * leaves a row in `role_changes` saying who did it.
+ */
+export async function setUserRole(tx, db, caller, args) {
+  const staff = await tx.get(profileRef(db, caller.id));
+  if (!staff.exists || staff.get('is_staff') !== true || staff.get('archived_at')) {
+    refuse('Only staff can change plans', '42501');
+  }
+  const role = args.p_role;
+  if (!ROLES.includes(role)) refuse('Choose Starter, Plus or Premium');
+  const missing = 'That user could not be found';
+  const ref = profileRef(db, docId(args.p_user_id, missing));
+  const target = await tx.get(ref);
+  if (!target.exists || target.get('archived_at')) refuse(missing);
+  const before = target.get('role');
+  if (before === role) return { id: ref.id, role };
+  tx.update(ref, { role });
+  tx.create(db.collection('role_changes').doc(newId()), {
+    user_id: ref.id, email: target.get('email'), from: before, to: role,
+    changed_by: caller.id, changed_by_email: staff.get('email'), changed_at: nowIso(),
+  });
+  return { id: ref.id, role };
 }
 
 /* -------------------------------- settings ------------------------------- */

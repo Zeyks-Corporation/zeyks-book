@@ -882,15 +882,17 @@ tests/            offline test runner (node tests/run.mjs / npm test)
 
 A new Google account gets a document in the Firestore `profiles` collection with
 `role: "user"`. It is view only: it can open every section, but it cannot create a business or change records. To
-change that, open **Firebase console → Firestore Database → `profiles`**, find the
-document by `email`, and edit:
+change that, staff open `/king`, choose the plan beside the email and press Save.
+Each change is recorded in the `role_changes` collection.
+
+The same can be done by hand in **Firebase console → Firestore Database →
+`profiles`**. Staff access can only be given there:
 
 | Field | Value | Meaning |
 |---|---|---|
 | `role` | `"user"` | view only |
 | `role` | `"plus"` | Plus: one business |
 | `role` | `"premium"` | Premium: more businesses and the Premium modules |
-| `is_staff` | `true` | may open the read-only staff panel at `/king` |
+| `is_staff` | `true` | may open the staff panel at `/king` and change plans |
 
-The change applies from the person's next request. The staff panel only lists
-accounts; it cannot change them.
+The change applies from the person's next request.
