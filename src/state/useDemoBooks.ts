@@ -25,9 +25,9 @@ const demoAccountId = (code: string) => `acc_${code}`;
 const initialDemoBusiness: BusinessProfile = {
   id: 'biz_demo',
   userId: 'demo_user',
-  businessName: 'Himalayan Traders Pvt. Ltd.',
-  ownerName: 'Aman Sharma',
-  email: 'demo@himalayantraders.np',
+  businessName: 'Sample Shop',
+  ownerName: 'Sample Owner',
+  email: 'demo@example.com',
   phone: '9851012345',
   panNumber: '609182374',
   address: 'New Road, Ward 22',

@@ -7096,7 +7096,7 @@ test('visits keep only public addresses and look a provider up without the full 
 test('the hero shows a still picture of the dashboard, and nobody may frame the site', () => {
   const preview = readProjectFile('src/components/DashboardPreview.tsx');
   assert(/dashboard-desktop\.webp/.test(preview) && !/<iframe|<button/.test(preview), 'nothing to click in it');
-  assert(/sample books/.test(preview), 'and it says the figures are samples');
+  assert(/figures are sample data/.test(preview), 'and it says the figures are samples');
   const vercel = JSON.parse(readProjectFile('vercel.json'));
   // Vercel ignores a top-level `headers` beside `routes`, so they are the first route.
   assert(!vercel.headers, 'no headers where Vercel would drop them');

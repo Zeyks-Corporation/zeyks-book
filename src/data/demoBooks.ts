@@ -10,7 +10,7 @@ import { addDays, adToBs } from '../lib/nepaliDate';
 import { round2 } from '../lib/money';
 
 /*
- * The demo's sample books: about five months of an invented hardware wholesaler.
+ * The demo's sample books: about five months of a small invented hardware shop.
  *
  * Only the documents are written here. Their journal entries come from the same
  * posting rules real books use, so every screen agrees with every other. Dates
@@ -42,34 +42,34 @@ export const demoSuppliers: Supplier[] = [
 type Row = [number, number, string, number, number, number | null, PaymentMethod];
 
 const SALES: Row[] = [
-  [157, 1, 'Hand tool sets', 24, 3850, 21, 'BANK'], [153, 4, 'Door locks and hinges', 60, 940, 0, 'CASH'],
-  [149, 2, 'Kitchen fittings', 32, 2480, 26, 'BANK'], [144, 3, 'GI wire and mesh rolls', 28, 3260, 19, 'BANK'],
-  [139, 5, 'Paint brushes and rollers', 110, 415, 0, 'ESEWA'], [135, 1, 'Power drill machines', 14, 7900, 24, 'BANK'],
-  [130, 4, 'Bathroom fittings', 36, 2650, 17, 'KHALTI'], [126, 2, 'LED panel lights', 90, 1120, 28, 'BANK'],
-  [121, 3, 'Water pump sets', 9, 14200, 22, 'BANK'], [117, 5, 'Door locks and hinges', 75, 960, 0, 'CASH'],
-  [112, 1, 'Hand tool sets', 30, 3900, 25, 'BANK'], [108, 4, 'PVC pipes and joints', 140, 680, 14, 'ESEWA'],
-  [103, 2, 'Kitchen fittings', 45, 2520, 23, 'BANK'], [98, 3, 'GI wire and mesh rolls', 34, 3310, 27, 'BANK'],
-  [94, 5, 'LED panel lights', 85, 1140, 0, 'BANK'], [89, 1, 'Power drill machines', 18, 7950, 20, 'BANK'],
-  [85, 4, 'Paint and primer', 52, 2150, 16, 'KHALTI'], [80, 2, 'Bathroom fittings', 48, 2700, 25, 'BANK'],
-  [75, 3, 'Water pump sets', 11, 14300, 29, 'BANK'], [71, 5, 'Door locks and hinges', 96, 980, 0, 'CASH'],
-  [66, 1, 'Hand tool sets', 38, 3950, 22, 'BANK'], [62, 4, 'LED panel lights', 120, 1150, 18, 'ESEWA'],
-  [57, 2, 'Kitchen fittings', 54, 2560, 24, 'BANK'], [52, 3, 'PVC pipes and joints', 210, 700, 21, 'BANK'],
-  [48, 5, 'Paint and primer', 60, 2180, 0, 'BANK'], [43, 1, 'Power drill machines', 22, 8050, 26, 'BANK'],
-  [39, 4, 'Bathroom fittings', 55, 2740, 15, 'KHALTI'], [34, 2, 'LED panel lights', 135, 1160, 23, 'BANK'],
-  [30, 3, 'Water pump sets', 12, 14400, null, 'BANK'], [25, 5, 'Hand tool sets', 36, 3980, 12, 'BANK'],
-  [21, 1, 'GI wire and mesh rolls', 48, 3380, null, 'BANK'], [16, 4, 'Door locks and hinges', 130, 990, 0, 'ESEWA'],
-  [12, 2, 'Kitchen fittings', 58, 2600, null, 'BANK'], [7, 5, 'Paint and primer', 66, 2210, 2, 'BANK'],
-  [3, 3, 'PVC pipes and joints', 190, 720, null, 'BANK'], [1, 1, 'Power drill machines', 16, 8100, null, 'BANK'],
+  [157, 1, 'Hand tool sets', 7, 3850, 21, 'BANK'], [153, 4, 'Door locks and hinges', 18, 940, 0, 'CASH'],
+  [149, 2, 'Kitchen fittings', 10, 2480, 26, 'BANK'], [144, 3, 'GI wire and mesh rolls', 8, 3260, 19, 'BANK'],
+  [139, 5, 'Paint brushes and rollers', 33, 415, 0, 'ESEWA'], [135, 1, 'Power drill machines', 4, 7900, 24, 'BANK'],
+  [130, 4, 'Bathroom fittings', 11, 2650, 17, 'KHALTI'], [126, 2, 'LED panel lights', 27, 1120, 28, 'BANK'],
+  [121, 3, 'Water pump sets', 3, 14200, 22, 'BANK'], [117, 5, 'Door locks and hinges', 22, 960, 0, 'CASH'],
+  [112, 1, 'Hand tool sets', 9, 3900, 25, 'BANK'], [108, 4, 'PVC pipes and joints', 42, 680, 14, 'ESEWA'],
+  [103, 2, 'Kitchen fittings', 14, 2520, 23, 'BANK'], [98, 3, 'GI wire and mesh rolls', 10, 3310, 27, 'BANK'],
+  [94, 5, 'LED panel lights', 26, 1140, 0, 'BANK'], [89, 1, 'Power drill machines', 5, 7950, 20, 'BANK'],
+  [85, 4, 'Paint and primer', 16, 2150, 16, 'KHALTI'], [80, 2, 'Bathroom fittings', 14, 2700, 25, 'BANK'],
+  [75, 3, 'Water pump sets', 3, 14300, 29, 'BANK'], [71, 5, 'Door locks and hinges', 29, 980, 0, 'CASH'],
+  [66, 1, 'Hand tool sets', 11, 3950, 22, 'BANK'], [62, 4, 'LED panel lights', 36, 1150, 18, 'ESEWA'],
+  [57, 2, 'Kitchen fittings', 16, 2560, 24, 'BANK'], [52, 3, 'PVC pipes and joints', 63, 700, 21, 'BANK'],
+  [48, 5, 'Paint and primer', 18, 2180, 0, 'BANK'], [43, 1, 'Power drill machines', 7, 8050, 26, 'BANK'],
+  [39, 4, 'Bathroom fittings', 16, 2740, 15, 'KHALTI'], [34, 2, 'LED panel lights', 40, 1160, 23, 'BANK'],
+  [30, 3, 'Water pump sets', 4, 14400, null, 'BANK'], [25, 5, 'Hand tool sets', 11, 3980, 12, 'BANK'],
+  [21, 1, 'GI wire and mesh rolls', 14, 3380, null, 'BANK'], [16, 4, 'Door locks and hinges', 39, 990, 0, 'ESEWA'],
+  [12, 2, 'Kitchen fittings', 17, 2600, null, 'BANK'], [7, 5, 'Paint and primer', 20, 2210, 2, 'BANK'],
+  [3, 3, 'PVC pipes and joints', 57, 720, null, 'BANK'], [1, 1, 'Power drill machines', 5, 8100, null, 'BANK'],
 ];
 
 const PURCHASES: Row[] = [
-  [160, 1, 'Tools and fittings, mixed stock', 210, 1450, 24, 'BANK'], [147, 3, 'Pipes, wire and mesh', 168, 1180, 27, 'BANK'],
-  [133, 1, 'Drill machines and pumps', 39, 5900, 25, 'BANK'], [120, 2, 'Packing and carton stock', 364, 210, 12, 'BANK'],
-  [115, 3, 'Bathroom and kitchen fittings', 154, 1640, 28, 'BANK'], [101, 1, 'LED lights and fixtures', 294, 790, 26, 'BANK'],
-  [87, 3, 'Tools and fittings, mixed stock', 196, 1520, 24, 'BANK'], [73, 1, 'Drill machines and pumps', 48, 6050, 27, 'BANK'],
-  [59, 3, 'Pipes, wire and mesh', 231, 1210, 25, 'BANK'], [45, 1, 'Bathroom and kitchen fittings', 175, 1680, 28, 'BANK'],
-  [31, 3, 'LED lights and fixtures', 322, 810, 26, 'BANK'], [18, 1, 'Drill machines and pumps', 42, 6100, null, 'BANK'],
-  [9, 2, 'Packing and carton stock', 336, 215, null, 'BANK'],
+  [160, 1, 'Tools and fittings, mixed stock', 63, 1450, 24, 'BANK'], [147, 3, 'Pipes, wire and mesh', 50, 1180, 27, 'BANK'],
+  [133, 1, 'Drill machines and pumps', 12, 5900, 25, 'BANK'], [120, 2, 'Packing and carton stock', 109, 210, 12, 'BANK'],
+  [115, 3, 'Bathroom and kitchen fittings', 46, 1640, 28, 'BANK'], [101, 1, 'LED lights and fixtures', 88, 790, 26, 'BANK'],
+  [87, 3, 'Tools and fittings, mixed stock', 59, 1520, 24, 'BANK'], [73, 1, 'Drill machines and pumps', 14, 6050, 27, 'BANK'],
+  [59, 3, 'Pipes, wire and mesh', 69, 1210, 25, 'BANK'], [45, 1, 'Bathroom and kitchen fittings', 52, 1680, 28, 'BANK'],
+  [31, 3, 'LED lights and fixtures', 97, 810, 26, 'BANK'], [18, 1, 'Drill machines and pumps', 13, 6100, null, 'BANK'],
+  [9, 2, 'Packing and carton stock', 101, 215, null, 'BANK'],
 ];
 
 /** The share of the net price that the goods themselves cost. */
@@ -77,10 +77,10 @@ const COST_SHARE = 0.66;
 
 /** Paid every 30 days, the last time a few days ago: [account, name, what for, amount, method, days after] */
 const MONTHLY: [string, string, string, number, PaymentMethod, number][] = [
-  ['5040', 'Rent', 'Shop and store rent', 35000, 'BANK', 0],
-  ['5060', 'Salaries and wages', 'Staff salaries', 62000, 'BANK', 1],
-  ['5030', 'Utilities and internet', 'Electricity and internet', 6400, 'CASH', 2],
-  ['5050', 'Transport and freight', 'Delivery to customers', 11800, 'CASH', 3],
+  ['5040', 'Rent', 'Shop and store rent', 15000, 'BANK', 0],
+  ['5060', 'Salaries and wages', 'Staff salaries', 18500, 'BANK', 1],
+  ['5030', 'Utilities and internet', 'Electricity and internet', 2400, 'CASH', 2],
+  ['5050', 'Transport and freight', 'Delivery to customers', 3600, 'CASH', 3],
 ];
 
 export interface DemoBooks {
@@ -163,8 +163,8 @@ export function buildDemoBooks(business: BusinessProfile, accounts: Account[], t
     businessId: BIZ, transactionDate: addDays(today, -165), sequence: 1, description: 'Opening balances',
     reference: 'OPENING', sourceType: 'OPENING', createdBy: BY,
     lines: [
-      opening(ACCOUNT_CODES.CASH, 45000, 0), opening(ACCOUNT_CODES.BANK, 950000, 0),
-      opening(ACCOUNT_CODES.INVENTORY, 380000, 0), opening(ACCOUNT_CODES.CAPITAL, 0, 1375000),
+      opening(ACCOUNT_CODES.CASH, 25000, 0), opening(ACCOUNT_CODES.BANK, 290000, 0),
+      opening(ACCOUNT_CODES.INVENTORY, 115000, 0), opening(ACCOUNT_CODES.CAPITAL, 0, 430000),
     ],
   }));
   const documents: { date: string; build: (sequence: number) => void }[] = [
