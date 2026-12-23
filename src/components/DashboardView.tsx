@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowRight, Package } from 'lucide-react';
 import { DateRange } from '../types';
 import { Books } from '../state/useBooks';
@@ -7,7 +7,7 @@ import { AccountingEngine } from '../services/accountingEngine';
 import { Badge, Button, Callout, DualDate, EmptyState, Money } from './ui';
 import { PeriodPicker } from './PeriodPicker';
 import { formatCompactNpr, formatNpr, round2 } from '../lib/money';
-import { addDays } from '../lib/nepaliDate';
+import { addDays, adToBs, BS_MONTHS } from '../lib/nepaliDate';
 import { outstandingParties, PartyBalanceList } from '../services/reportData';
 import { listStockRows, summariseStock } from '../services/inventoryService';
 import type { InventoryStockRow } from '../types';
@@ -22,28 +22,46 @@ import { UpgradePlansSection } from './UpgradeViews';
 const PartyBalances: React.FC<{
   title: string; list: PartyBalanceList; empty: string; symbol: string;
 }> = ({ title, list, empty, symbol }) => (
-  <div className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
-    <div className="flex items-baseline justify-between gap-3 mb-1.5">
-      <p className="text-[11px] font-medium text-[var(--label-secondary)]">{title}</p>
+  <div className="rounded-[14px] border border-[var(--separator)] bg-white/90 p-4">
+    <div className="flex items-baseline justify-between gap-3 mb-2">
+      <p className="text-[13px] font-semibold text-[var(--label)]">{title}</p>
       <Money value={list.total} symbol={symbol} size="sm" />
     </div>
     {list.rows.length === 0 ? (
-      <p className="text-[11px] text-[var(--label-tertiary)]">{empty}</p>
+      <p className="text-[12px] text-[var(--label-tertiary)]">{empty}</p>
     ) : (
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {list.rows.map((row) => (
-          <li key={row.id} className="flex items-baseline justify-between gap-3 text-xs">
+          <li key={row.id} className="flex items-baseline justify-between gap-3 text-[13px]">
             <span className="truncate text-[var(--label)]">{row.name}</span>
             <Money value={row.amount} symbol={symbol} size="sm" />
           </li>
         ))}
         {list.hidden > 0 && (
-          <li className="text-[11px] text-[var(--label-tertiary)]">and {list.hidden} more</li>
+          <li className="text-[12px] text-[var(--label-tertiary)]">and {list.hidden} more</li>
         )}
       </ul>
     )}
   </div>
 );
+
+/** Beyond this many days the chart shows months, not days. */
+const MONTHLY_FROM_DAYS = 62;
+
+function monthLabel(iso: string, calendar: 'BS' | 'AD'): string {
+  if (calendar === 'BS') {
+    const { year, month } = adToBs(iso);
+    return `${BS_MONTHS[month - 1]} ${year}`;
+  }
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+}
+
+const SERIES = [
+  { name: 'Revenue', colour: 'var(--accent)' }, { name: 'Expenses', colour: '#A8B5C2' }, { name: 'Profit', colour: '#B45309' },
+];
+const AXIS = { fontSize: 11, fill: 'var(--label-secondary)' };
+const HEADING = 'text-[15px] font-semibold text-[var(--label)]';
+const CARD = 'rounded-[14px] border border-[var(--separator)] bg-white/90';
 
 export const DashboardView: React.FC<{
   books: Books; range: DateRange; onRangeChange: (r: DateRange) => void;
@@ -83,12 +101,9 @@ export const DashboardView: React.FC<{
    * The trend is built from journal entries, so the line and the headline
    * figures come from the same source.
    */
-  const [granularity] = useState<'day'>('day');
-  void granularity;
-
   const trend = useMemo(() => {
     const inRange = AccountingEngine.inPeriod(journalEntries, range);
-    if (inRange.length === 0) return [];
+    if (inRange.length === 0) return { byMonth: false, points: [] };
 
     const revenueIds = new Set(accounts.filter((a) => a.type === 'REVENUE').map((a) => a.id));
     const expenseIds = new Set(accounts.filter((a) => a.type === 'EXPENSE').map((a) => a.id));
@@ -103,21 +118,24 @@ export const DashboardView: React.FC<{
       byDate.set(entry.transactionDate, bucket);
     }
 
+    // A long period reads better by month, in whichever calendar is in use.
     const out: { date: string; Revenue: number; Expenses: number; Profit: number }[] = [];
     const span = Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000);
-    const step = span > 180 ? 7 : 1;
-    for (let d = range.from; d <= range.to; d = addDays(d, step)) {
-      let revenue = 0; let expense = 0;
-      for (let k = 0; k < step; k += 1) {
-        const bucket = byDate.get(addDays(d, k));
-        if (bucket) { revenue += bucket.revenue; expense += bucket.expenses; }
-      }
-      out.push({
-        date: d, Revenue: round2(revenue), Expenses: round2(expense), Profit: round2(revenue - expense),
-      });
+    const byMonth = span > MONTHLY_FROM_DAYS;
+    // "Since you started" opens in 1943; begin at the first entry instead.
+    const first = [...byDate.keys()].reduce((a, b) => (a < b ? a : b));
+    for (let d = byMonth && first > range.from ? first : range.from; d <= range.to; d = addDays(d, 1)) {
+      const label = byMonth ? monthLabel(d, calendar) : d;
+      let row = out[out.length - 1];
+      if (row?.date !== label) { row = { date: label, Revenue: 0, Expenses: 0, Profit: 0 }; out.push(row); }
+      const bucket = byDate.get(d);
+      if (!bucket) continue;
+      row.Revenue = round2(row.Revenue + bucket.revenue);
+      row.Expenses = round2(row.Expenses + bucket.expenses);
+      row.Profit = round2(row.Revenue - row.Expenses);
     }
-    return out;
-  }, [journalEntries, accounts, range]);
+    return { byMonth, points: out };
+  }, [journalEntries, accounts, range, calendar]);
 
   const hasActivity = metrics.revenue !== 0 || metrics.netProfit !== 0 || metrics.recentTransactions.length > 0;
 
@@ -128,6 +146,12 @@ export const DashboardView: React.FC<{
     { label: 'Net profit', value: metrics.netProfit, hint: 'For the selected period' },
   ];
 
+  const tooltip = (
+    <Tooltip cursor={{ fill: 'var(--fill-secondary)', fillOpacity: 0.35 }}
+      contentStyle={{ fontSize: 12, borderRadius: 10, border: '1px solid var(--separator)', backgroundColor: 'var(--bg-tertiary)', color: 'var(--label)' }}
+      formatter={(value) => formatNpr(Number(value ?? 0), symbol)} />
+  );
+
   const positions = [
     { label: 'Cash in hand', value: metrics.cashBalance },
     { label: 'Bank', value: metrics.bankBalance },
@@ -135,10 +159,11 @@ export const DashboardView: React.FC<{
     { label: 'Receivable', value: metrics.accountsReceivable },
     { label: 'Payable', value: metrics.accountsPayable },
     { label: 'VAT due', value: metrics.vatPayable },
+    ...(business.trackInventory ? [{ label: 'Inventory', value: metrics.inventoryValue }] : []),
   ];
 
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4 sm:px-6 space-y-8 text-[var(--label)]">
+    <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 space-y-6 text-[var(--label)]">
       {errors.length > 0 && !hideHealthBanner && (
         <Callout tone="error">
           <div className="flex items-center justify-between gap-3">
@@ -154,35 +179,76 @@ export const DashboardView: React.FC<{
       <PeriodPicker value={range} onChange={onRangeChange} fiscalStartMonth={business.fiscalYearStartMonth} calendar={calendar} />
 
       <section aria-label="Performance">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 border-b border-[var(--separator)] pb-6">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
-            <div key={k.label}>
-              <p className="text-xs font-medium text-[var(--label-secondary)] mb-1">{k.label}</p>
-              <Money value={k.value} symbol={symbol} size="xl" />
-              <p className="text-[11px] text-[var(--label-tertiary)] mt-1">{k.hint}</p>
+            <div key={k.label} className={`${CARD} min-w-0 px-3 py-3.5 sm:px-4`}>
+              <dt className="text-[13px] text-[var(--label-secondary)]">{k.label}</dt>
+              <dd className="mt-1"><Money value={k.value} symbol={symbol} size="xl" /></dd>
+              <dd className="mt-1 text-[12px] text-[var(--label-tertiary)]">{k.hint}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
-      <section aria-label="Position">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Where you stand today</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
-          {positions.map((p) => (
-            <div key={p.label} className="rounded-lg border border-[var(--separator)] bg-white/90 px-3 py-2.5">
-              <p className="text-[11px] font-medium text-[var(--label-secondary)] mb-0.5">{p.label}</p>
-              <Money value={p.value} symbol={symbol} />
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section aria-label="Trend" className={`${CARD} min-w-0 p-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h2 className={HEADING}>Revenue and expenses</h2>
+            <ul className="flex gap-4 text-[12px] text-[var(--label-secondary)]">
+              {SERIES.map(({ name, colour }) => (
+                <li key={name} className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: colour }} />{name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {trend.points.length > 0 && (trend.byMonth || trend.points.length > 1) ? (
+            <div className="mt-3 h-64 lg:h-[290px]">
+              <ResponsiveContainer width="100%" height="100%">
+                {trend.byMonth ? (
+                  <ComposedChart data={trend.points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={3} barCategoryGap="28%">
+                    <CartesianGrid stroke="var(--separator)" strokeOpacity={0.5} vertical={false} />
+                    <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={trend.points.length > 6 ? 'preserveStartEnd' : 0} tickFormatter={(d: string) => d.split(' ')[0] ?? d} />
+                    <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={formatCompactNpr} />
+                    {tooltip}
+                    <Bar dataKey="Revenue" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={34} isAnimationActive={false} />
+                    <Bar dataKey="Expenses" fill="#A8B5C2" radius={[4, 4, 0, 0]} maxBarSize={34} isAnimationActive={false} />
+                    <Line type="linear" dataKey="Profit" stroke="#B45309" strokeWidth={2} dot={{ r: 3, fill: '#B45309', strokeWidth: 0 }} isAnimationActive={false} />
+                  </ComposedChart>
+                ) : (
+                  <LineChart data={trend.points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                    <CartesianGrid stroke="var(--separator)" strokeOpacity={0.5} vertical={false} />
+                    <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} minTickGap={28} tickFormatter={(d: string) => d.slice(5)} />
+                    <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={formatCompactNpr} />
+                    {tooltip}
+                    <Line type="linear" dataKey="Revenue" stroke="var(--accent)" strokeWidth={2} dot={false} />
+                    <Line type="linear" dataKey="Expenses" stroke="#A8B5C2" strokeWidth={2} dot={false} />
+                    <Line type="linear" dataKey="Profit" stroke="#B45309" strokeWidth={2} dot={false} />
+                  </LineChart>
+                )}
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
-        <p className="text-[11px] text-[var(--label-tertiary)] mt-2">
-          Liquid total <Money value={metrics.liquidTotal} symbol={symbol} size="sm" />
-          {business.trackInventory && <> · Inventory <Money value={metrics.inventoryValue} symbol={symbol} size="sm" /></>}
-        </p>
-      </section>
+          ) : (
+            <EmptyState title="Nothing recorded in this period yet."
+              action={canWrite && <Button variant="primary" onClick={() => onQuickAction('sale')}>Record a sale</Button>} />
+          )}
+        </section>
+
+        <section aria-label="Position" className={`${CARD} p-4`}>
+          <h2 className={HEADING}>Where you stand today</h2>
+          <dl className="mt-2 divide-y divide-[var(--separator)]">
+            {positions.map((p) => (
+              <div key={p.label} className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-[13px] text-[var(--label-secondary)]">{p.label}</dt>
+                <dd><Money value={p.value} symbol={symbol} /></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
 
       <section aria-label="Outstanding by party">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Who owes you, and whom you owe</h2>
+        <h2 className={`${HEADING} mb-3`}>Who owes you, and whom you owe</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <PartyBalances title="Owed to you" list={owedByCustomers} symbol={symbol}
             empty="No customer owes anything right now." />
@@ -226,34 +292,8 @@ export const DashboardView: React.FC<{
         </section>
       )}
 
-      <section aria-label="Trend">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Revenue and expenses over the period</h2>
-        {trend.length > 1 ? (
-          <div className="h-64 rounded-lg border border-[var(--separator)] bg-white/90 p-3">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="2 4" stroke="var(--separator)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--label-secondary)' }} tickLine={false} axisLine={false}
-                  minTickGap={28} tickFormatter={(d: string) => d.slice(5)} />
-                <YAxis tick={{ fontSize: 10, fill: 'var(--label-secondary)' }} tickLine={false} axisLine={false} width={48}
-                  tickFormatter={formatCompactNpr} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid var(--separator)', backgroundColor: 'var(--bg-tertiary)', color: 'var(--label)' }}
-                  formatter={(value) => formatNpr(Number(value ?? 0), symbol)} />
-                <Legend wrapperStyle={{ fontSize: 11, color: 'var(--label)' }} />
-                <Line type="monotone" dataKey="Revenue" stroke="var(--accent)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Expenses" stroke="#f43f5e" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Profit" stroke="#d97706" strokeWidth={2} dot={false} strokeDasharray="3 3" />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-          <EmptyState title="Nothing recorded in this period yet."
-            action={canWrite && <Button variant="primary" onClick={() => onQuickAction('sale')}>Record a sale</Button>} />
-        )}
-      </section>
-
       <section aria-label="Recent activity">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-[var(--label-secondary)] mb-3">Recent activity</h2>
+        <h2 className={`${HEADING} mb-3`}>Recent activity</h2>
         {hasActivity && metrics.recentTransactions.length > 0 ? (
           <div className="overflow-x-auto border border-[var(--separator)] rounded-lg bg-white/90">
             <table className="w-full text-xs">

@@ -132,7 +132,7 @@ const files = [
   'lib/session.ts', 'lib/routes.ts', 'lib/preferences.ts', 'lib/roles.ts',
   'lib/paymentApiConfig.ts', 'lib/pageMetadata.ts', 'lib/intentPages.ts',
   'services/accountingEngine.ts', 'services/posting.ts', 'services/referenceGenerator.ts',
-  'services/reportData.ts',
+  'services/reportData.ts', 'data/initialData.ts', 'data/demoBooks.ts',
 ];
 for (const f of files) transpile(f);
 
@@ -1781,6 +1781,8 @@ test('the client never builds a payment journal itself', () => {
   const offenders = [];
   for (const f of srcFiles) {
     if (f.rel.endsWith('src/services/posting.ts')) continue;
+    // The demo's invented books have no server to post them.
+    if (f.rel.endsWith('src/data/demoBooks.ts')) continue;
     if (/buildPaymentEntry/.test(f.text)) offenders.push(`${f.rel}: buildPaymentEntry`);
   }
   assertEqual(offenders.length, 0,
@@ -3190,6 +3192,7 @@ test('the receipt and settlement entry points still send only a request', () => 
         // the value it carries.
         || f.rel.endsWith('src/lib/dbTypes.ts')
         || f.rel.endsWith('src/state/useDemoBooks.ts')
+        || f.rel.endsWith('src/data/demoBooks.ts')
         || f.rel.endsWith('src/services/reportData.ts');
       if (!allowed && !line.trimStart().startsWith('//') && !line.trimStart().startsWith('*')) {
         stray.push(`${f.rel}: ${line.trim()}`);
@@ -5782,8 +5785,8 @@ test('the favicon is a real icon file, and the build ships it', () => {
   assert(/^<svg/.test(svg.trim()) && /viewBox="0 0 32 32"/.test(svg), 'and a scalable twin');
 
   const html = readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert(/rel="icon" href="\/favicon.ico"/.test(html), 'the document asks for the icon');
-  assert(/type="image\/svg\+xml" href="\/favicon.svg"/.test(html));
+  assert(/rel="icon" href="\/favicon\.ico(\?v=\d+)?"/.test(html), 'the document asks for the icon');
+  assert(/type="image\/svg\+xml" href="\/favicon\.svg(\?v=\d+)?"/.test(html));
   assert(/rel="canonical" href="https:\/\/www\.zeyksbook\.app\/"/.test(html),
     'the shell canonicalises on the host that answers 200, not the apex that 308s');
   assert(/name="description"/.test(html), 'and states what the product is');
@@ -7090,9 +7093,10 @@ test('visits keep only public addresses and look a provider up without the full 
   assertEqual(providerName(null), null);
 });
 
-test('the hero runs the real demo, and only our own pages may frame the site', () => {
+test('the hero shows a still picture of the dashboard, and nobody may frame the site', () => {
   const preview = readProjectFile('src/components/DashboardPreview.tsx');
-  assert(/<iframe[\s\S]*?src="\/demo"/.test(preview) && /\{wanted && \(/.test(preview), 'loaded only when asked for');
+  assert(/dashboard-desktop\.webp/.test(preview) && !/<iframe|<button/.test(preview), 'nothing to click in it');
+  assert(/sample books/.test(preview), 'and it says the figures are samples');
   const vercel = JSON.parse(readProjectFile('vercel.json'));
   // Vercel ignores a top-level `headers` beside `routes`, so they are the first route.
   assert(!vercel.headers, 'no headers where Vercel would drop them');
@@ -7100,8 +7104,25 @@ test('the hero runs the real demo, and only our own pages may frame the site', (
   assert(['/', '/demo', '/king', '/api/db', '/assets/a.js'].every((url) => covers.test(url)), 'every page has them');
   assert(!covers.test('/__/auth/iframe'), 'except the Google sign-in helper, which has to be framed');
   assertEqual(vercel.routes[0].continue, true, 'and routing carries on after them');
-  assertEqual(vercel.routes[0].headers['X-Frame-Options'], 'SAMEORIGIN');
-  assert(/const countedPage = FRAMED \|\|/.test(readProjectFile('src/App.tsx')), 'and it is not counted as a second visit');
+  assertEqual(vercel.routes[0].headers['X-Frame-Options'], 'DENY');
+});
+
+test('the demo sample books balance and pass the app\'s own health check on any day', async () => {
+  const { buildDemoBooks } = await import(pathToFileURL(path.join(tmp, 'data/demoBooks.mjs')).href);
+  const { defaultAccounts } = await import(pathToFileURL(path.join(tmp, 'data/initialData.mjs')).href);
+  for (const today of ['2026-07-18', '2026-12-23', '2027-04-14']) {
+    const books = buildDemoBooks({ trackInventory: true }, defaultAccounts, today);
+    const issues = AccountingEngine.checkIntegrity({
+      accounts: defaultAccounts, entries: books.journalEntries, ...books, gateway: [],
+    });
+    assertEqual(issues.filter((issue) => issue.severity === 'ERROR').length, 0, JSON.stringify(issues));
+    const balances = AccountingEngine.getAccountBalances(defaultAccounts, books.journalEntries);
+    for (const code of ['1010', '1020', '1030', '1040', '1050', '1060', '2010']) {
+      assert(balances[`acc_${code}`] > 0, `${code} stays above zero: ${balances[`acc_${code}`]}`);
+    }
+    const dates = books.journalEntries.map((entry) => entry.transactionDate);
+    assert(dates.every((date) => date <= today), 'nothing is dated in the future');
+  }
 });
 
 test('only staff read visits, and the privacy page says they are kept', () => {

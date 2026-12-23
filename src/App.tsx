@@ -21,7 +21,6 @@ import { KingPanel } from './components/KingPanel';
 import { isPayingTier, roleCanWrite, roleHasFeature, paywallHoldsAccount, WHATSAPP_PLAN_URL, type AppRole } from './lib/roles';
 import { defaultAccounts } from './data/initialData';
 import { countVisit, visitPage } from './lib/visits';
-import { FRAMED } from './lib/framed';
 import { PlanLockedView } from './components/UpgradeViews';
 import { gateway, GatewayConfig, takePending } from './services/paymentGateway';
 import { useRoute } from './lib/useRoute';
@@ -879,14 +878,8 @@ export default function App() {
 
   // Counted once it is known which page is really shown, so a signed-in person
   // on their way from `/` to their books is one page, not two.
-  // The demo inside the landing page is part of that page, not another one.
-  const countedPage = FRAMED || redirect || phase === 'checking-session' ? null : visitPage(route, path);
+  const countedPage = redirect || phase === 'checking-session' ? null : visitPage(route, path);
   useEffect(() => { if (countedPage) countVisit(countedPage); }, [countedPage]);
-
-  // Leaving that demo, to sign in for example, takes the whole tab along.
-  useEffect(() => {
-    if (FRAMED && route.kind !== 'demo') window.top?.location.assign(path);
-  }, [route.kind, path]);
 
   /**
    * When a signed-in user lands on /pricing they can pick a plan. Until the

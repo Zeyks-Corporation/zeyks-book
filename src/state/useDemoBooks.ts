@@ -5,6 +5,7 @@ import {
   Sale, SaleDraft, Supplier, UserProfile,
 } from '../types';
 import { defaultAccounts } from '../data/initialData';
+import { buildDemoBooks, demoCustomers, demoSuppliers } from '../data/demoBooks';
 import { ACCOUNT_CODES, AccountingEngine } from '../services/accountingEngine';
 import { AccountLookup, outstandingByParty, outstandingOn, reconcile } from '../services/posting';
 import { nextReference, RefKind } from '../services/referenceGenerator';
@@ -64,7 +65,7 @@ function journalsFromDemoSnapshot(
   snapshot: Partial<BooksSnapshot> | null,
   accounts: Account[],
 ): JournalEntry[] {
-  const entries = Array.isArray(snapshot?.journalEntries) ? snapshot.journalEntries : initialDemoJournals;
+  const entries = Array.isArray(snapshot?.journalEntries) ? snapshot.journalEntries : initialDemo.journalEntries;
   const accountIds = new Set(accounts.map((account) => account.id));
   const accountIdByCode = new Map(accounts.map((account) => [account.code, account.id]));
   return entries.map((entry) => ({
@@ -81,180 +82,7 @@ function journalsFromDemoSnapshot(
   }));
 }
 
-const initialDemoCustomers: Customer[] = [
-  { id: 'cust_1', businessId: 'biz_demo', name: 'Apex Hardware & Supplies', email: 'info@apex.np', phone: '9841223344', address: 'Kathmandu', panNumber: '601234567', createdAt: '2026-04-14T00:00:00Z' },
-  { id: 'cust_2', businessId: 'biz_demo', name: 'Pokhara Departmental Store', email: 'contact@pokharamart.np', phone: '9801122334', address: 'Pokhara', panNumber: '602345678', createdAt: '2026-04-14T00:00:00Z' },
-];
-
-const initialDemoSuppliers: Supplier[] = [
-  { id: 'supp_1', businessId: 'biz_demo', name: 'Lumbini Commercial Importers', email: 'sales@lumbini.np', phone: '9851234567', address: 'Birgunj', panNumber: '603456789', createdAt: '2026-04-14T00:00:00Z' },
-  { id: 'supp_2', businessId: 'biz_demo', name: 'Valley Paper & Stationers', email: 'order@valleypaper.np', phone: '9841998877', address: 'Lalitpur', panNumber: '604567890', createdAt: '2026-04-14T00:00:00Z' },
-];
-
-const initialDemoSales: Sale[] = [
-  {
-    id: 'sale_1',
-    businessId: 'biz_demo',
-    invoiceNumber: 'INV-2083-0142',
-    date: '2026-07-29',
-    dueDate: '2026-08-28',
-    paymentTermsDays: 30,
-    customerId: 'cust_1',
-    customerName: 'Apex Hardware & Supplies',
-    subtotal: 40000,
-    discountTotal: 0,
-    taxAmount: 5200,
-    totalAmount: 45200,
-    paidAmount: 45200, // Fully settled by RCT-2083-0089
-    postingSnapshot: { upfrontPaid: 0 },
-    paymentStatus: 'PAID',
-    paymentMethod: 'BANK',
-    status: 'POSTED',
-    journalEntryId: 'je_sale_1',
-    createdAt: '2026-07-29T10:00:00Z',
-    createdBy: 'demo_user',
-    items: [
-      { id: 'si_1', description: 'Commercial Hardware Tools Batch A', quantity: 10, unitPrice: 4000, discount: 0, total: 40000 },
-    ],
-  },
-];
-
-const initialDemoPurchases: Purchase[] = [
-  {
-    id: 'pur_1',
-    businessId: 'biz_demo',
-    referenceNumber: 'BIL-2083-0067',
-    date: '2026-08-12',
-    dueDate: '2026-09-11',
-    paymentTermsDays: 30,
-    supplierId: 'supp_1',
-    supplierName: 'Lumbini Commercial Importers',
-    subtotal: 65000,
-    discountTotal: 0,
-    taxAmount: 8450,
-    totalAmount: 73450,
-    paidAmount: 0,
-    postingSnapshot: { upfrontPaid: 0 },
-    paymentStatus: 'UNPAID',
-    paymentMethod: 'BANK',
-    status: 'POSTED',
-    journalEntryId: 'je_pur_1',
-    createdAt: '2026-08-12T11:00:00Z',
-    createdBy: 'demo_user',
-    items: [
-      { id: 'pi_1', description: 'Merchandise Stock Intake - Grade A', quantity: 50, unitPrice: 1300, discount: 0, total: 65000 },
-    ],
-  },
-];
-
-const initialDemoExpenses: Expense[] = [
-  {
-    id: 'exp_1',
-    businessId: 'biz_demo',
-    reference: 'EXP-2083-0012',
-    date: '2026-08-01',
-    accountId: 'acc_5040', // Rent
-    categoryName: 'Rent',
-    amount: 15000,
-    taxAmount: 0,
-    totalAmount: 15000,
-    paymentMethod: 'BANK',
-    description: 'Main Store Shop & Office Rent - Shrawan 2083',
-    status: 'POSTED',
-    journalEntryId: 'je_exp_1',
-    createdAt: '2026-08-01T09:00:00Z',
-    createdBy: 'demo_user',
-  },
-];
-
-const initialDemoPayments: Payment[] = [
-  {
-    id: 'pay_1',
-    businessId: 'biz_demo',
-    reference: 'RCT-2083-0089',
-    paymentType: 'INCOMING',
-    linkedSaleId: 'sale_1',
-    partyId: 'cust_1',
-    partyName: 'Apex Hardware & Supplies',
-    amount: 45200,
-    paymentMethod: 'BANK',
-    date: '2026-08-06',
-    status: 'COMPLETED',
-    docStatus: 'POSTED',
-    journalEntryId: 'je_pay_1',
-    createdAt: '2026-08-06T14:00:00Z',
-    createdBy: 'demo_user',
-  },
-];
-
-const initialDemoJournals: JournalEntry[] = [
-  {
-    id: 'je_sale_1',
-    businessId: 'biz_demo',
-    sequence: 1,
-    transactionDate: '2026-07-29',
-    description: 'Tax Invoice INV-2083-0142 posted',
-    reference: 'INV-2083-0142',
-    sourceType: 'SALE',
-    sourceId: 'sale_1',
-    createdAt: '2026-07-29T10:00:00Z',
-    createdBy: 'demo_user',
-    lines: [
-      { id: 'jl_1', journalEntryId: 'je_sale_1', accountId: demoAccountId(ACCOUNT_CODES.RECEIVABLE), accountName: 'Accounts receivable', accountType: 'ASSET', debit: 45200, credit: 0 },
-      { id: 'jl_2', journalEntryId: 'je_sale_1', accountId: demoAccountId(ACCOUNT_CODES.SALES), accountName: 'Sales revenue', accountType: 'REVENUE', debit: 0, credit: 40000 },
-      { id: 'jl_3', journalEntryId: 'je_sale_1', accountId: demoAccountId(ACCOUNT_CODES.VAT_PAYABLE), accountName: 'VAT payable (output tax)', accountType: 'LIABILITY', debit: 0, credit: 5200 },
-    ],
-  },
-  {
-    id: 'je_pur_1',
-    businessId: 'biz_demo',
-    sequence: 2,
-    transactionDate: '2026-08-12',
-    description: 'Purchase Bill BIL-2083-0067 posted',
-    reference: 'BIL-2083-0067',
-    sourceType: 'PURCHASE',
-    sourceId: 'pur_1',
-    createdAt: '2026-08-12T11:00:00Z',
-    createdBy: 'demo_user',
-    lines: [
-      { id: 'jl_4', journalEntryId: 'je_pur_1', accountId: demoAccountId(ACCOUNT_CODES.INVENTORY), accountName: 'Inventory', accountType: 'ASSET', debit: 65000, credit: 0 },
-      { id: 'jl_5', journalEntryId: 'je_pur_1', accountId: demoAccountId(ACCOUNT_CODES.VAT_RECEIVABLE), accountName: 'VAT receivable (input tax)', accountType: 'ASSET', debit: 8450, credit: 0 },
-      { id: 'jl_6', journalEntryId: 'je_pur_1', accountId: demoAccountId(ACCOUNT_CODES.PAYABLE), accountName: 'Accounts payable', accountType: 'LIABILITY', debit: 0, credit: 73450 },
-    ],
-  },
-  {
-    id: 'je_exp_1',
-    businessId: 'biz_demo',
-    sequence: 3,
-    transactionDate: '2026-08-01',
-    description: 'Expense EXP-2083-0012 posted: Rent',
-    reference: 'EXP-2083-0012',
-    sourceType: 'EXPENSE',
-    sourceId: 'exp_1',
-    createdAt: '2026-08-01T09:00:00Z',
-    createdBy: 'demo_user',
-    lines: [
-      { id: 'jl_7', journalEntryId: 'je_exp_1', accountId: 'acc_5040', accountName: 'Rent', accountType: 'EXPENSE', debit: 15000, credit: 0 },
-      { id: 'jl_8', journalEntryId: 'je_exp_1', accountId: demoAccountId(ACCOUNT_CODES.BANK), accountName: 'Bank account', accountType: 'ASSET', debit: 0, credit: 15000 },
-    ],
-  },
-  {
-    id: 'je_pay_1',
-    businessId: 'biz_demo',
-    sequence: 4,
-    transactionDate: '2026-08-06',
-    description: 'Settlement RCT-2083-0089 posted for INV-2083-0142',
-    reference: 'RCT-2083-0089',
-    sourceType: 'PAYMENT',
-    sourceId: 'pay_1',
-    createdAt: '2026-08-06T14:00:00Z',
-    createdBy: 'demo_user',
-    lines: [
-      { id: 'jl_9', journalEntryId: 'je_pay_1', accountId: demoAccountId(ACCOUNT_CODES.BANK), accountName: 'Bank account', accountType: 'ASSET', debit: 45200, credit: 0 },
-      { id: 'jl_10', journalEntryId: 'je_pay_1', accountId: demoAccountId(ACCOUNT_CODES.RECEIVABLE), accountName: 'Accounts receivable', accountType: 'ASSET', debit: 0, credit: 45200 },
-    ],
-  },
-];
+const initialDemo = buildDemoBooks(initialDemoBusiness, initialDemoAccounts, todayNpt());
 
 export function useDemoBooks() {
   const [storedSnapshot] = useState(readStoredDemoSnapshot);
@@ -279,7 +107,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.customers)) return parsed.customers;
       }
     } catch { /* fallback */ }
-    return initialDemoCustomers;
+    return demoCustomers;
   });
 
   const [suppliers, setSuppliers] = useState<Supplier[]>(() => {
@@ -290,7 +118,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.suppliers)) return parsed.suppliers;
       }
     } catch { /* fallback */ }
-    return initialDemoSuppliers;
+    return demoSuppliers;
   });
 
   const [rawSales, setSales] = useState<Sale[]>(() => {
@@ -301,7 +129,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.sales)) return parsed.sales;
       }
     } catch { /* fallback */ }
-    return initialDemoSales;
+    return initialDemo.sales;
   });
 
   const [rawPurchases, setPurchases] = useState<Purchase[]>(() => {
@@ -312,7 +140,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.purchases)) return parsed.purchases;
       }
     } catch { /* fallback */ }
-    return initialDemoPurchases;
+    return initialDemo.purchases;
   });
 
   const [expenses, setExpenses] = useState<Expense[]>(() => {
@@ -323,7 +151,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.expenses)) return parsed.expenses;
       }
     } catch { /* fallback */ }
-    return initialDemoExpenses;
+    return initialDemo.expenses;
   });
 
   const [payments, setPayments] = useState<Payment[]>(() => {
@@ -334,7 +162,7 @@ export function useDemoBooks() {
         if (Array.isArray(parsed.payments)) return parsed.payments;
       }
     } catch { /* fallback */ }
-    return initialDemoPayments;
+    return initialDemo.payments;
   });
 
   const [gatewayTxns] = useState<GatewayTransaction[]>([]);
@@ -773,13 +601,13 @@ export function useDemoBooks() {
     try { localStorage.removeItem(DEMO_STORAGE_KEY); } catch { /* Non-fatal */ }
     setBusiness(initialDemoBusiness);
     setAccounts(initialDemoAccounts);
-    setCustomers(initialDemoCustomers);
-    setSuppliers(initialDemoSuppliers);
-    setSales(initialDemoSales);
-    setPurchases(initialDemoPurchases);
-    setExpenses(initialDemoExpenses);
-    setPayments(initialDemoPayments);
-    setJournalEntries(initialDemoJournals);
+    setCustomers(demoCustomers);
+    setSuppliers(demoSuppliers);
+    setSales(initialDemo.sales);
+    setPurchases(initialDemo.purchases);
+    setExpenses(initialDemo.expenses);
+    setPayments(initialDemo.payments);
+    setJournalEntries(initialDemo.journalEntries);
   }, []);
 
   const saveBusinessSettings = useCallback(async (patch: BusinessSettingsPatch): Promise<ActionResult> => {
