@@ -6131,6 +6131,10 @@ test('the static documents and the intent pages carry the same words', () => {
     assert(doc.includes(`<main class="seo-fallback">`),
       `${page.path} says something before JavaScript runs`);
     assert(doc.includes(page.h1), `${page.path}'s document heading is the page's heading`);
+    for (const text of [page.lead, ...page.notFor, ...page.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets ?? [])]),
+      ...page.faqs.map((faq) => faq.a)]) {
+      assert(doc.includes(text.replace(/&/g, '&amp;')), `${page.path}'s document is the whole page: "${text.slice(0, 50)}"`);
+    }
 
     const graph = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u
       .exec(doc)[1].replace(/\\u003c/g, '<'));
@@ -6247,7 +6251,17 @@ test('the intent pages are reachable, listed, and allowed', () => {
       `${page.path} must not be disallowed by robots.txt`);
   }
   const last = vercel.routes[vercel.routes.length - 1];
-  assertEqual(last.dest, '/index.html', 'and the shell still answers everything else');
+  assertEqual(last.dest, '/index.html', 'and the shell still draws everything else');
+  assertEqual(last.status, 404, 'as a page that is not there, so no wrong address is indexed or cached as a file');
+  // The first rule that matches decides, as on Vercel, so a real screen must be found before that one.
+  const answer = (url) => vercel.routes.find((rule) => !rule.continue && rule.src && new RegExp(`^${rule.src}$`, 'u').test(url));
+  for (const url of [...APP_TABS.map(pathForTab), '/king', '/login', '/subscribe', '/signin', '/demo', '/pricing',
+    ...INTENT_PAGES.map((page) => page.path)]) {
+    assert(!answer(url).status, `${url} is a real page`);
+  }
+  for (const url of ['/nonsense', '/assets/old-file.js']) assertEqual(answer(url).status, 404, `${url} is not`);
+  assertEqual(answer('/pricing/').status, 308, 'a trailing slash goes to the one address');
+  assertEqual(answer('/__/auth/handler/').status, undefined, 'and sign-in is left alone');
 });
 
 console.log('\n=== The payment API boundary in a deployment that has none ===');

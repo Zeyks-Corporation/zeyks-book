@@ -31,7 +31,7 @@ import { normalizePath, parseRoute } from './routes';
 export const SITE_ORIGIN = 'https://www.zeyksbook.app';
 
 /** The shared social preview image, shipped in `public/`. */
-export const SOCIAL_IMAGE = `${SITE_ORIGIN}/logo.jpg`;
+export const SOCIAL_IMAGE = `${SITE_ORIGIN}/og.jpg`;
 
 /**
  * Titles for the signed-in screens.
@@ -91,7 +91,7 @@ for (const page of INTENT_PAGES) {
  */
 export const PUBLIC_PAGES: Record<string, PageMetadata> = {
   '/': {
-    title: 'Accounting Software for Nepal | BS Calendar & NPR — Zeyks Book',
+    title: 'Accounting Software in Nepal for Small Business — Zeyks Book',
     description: PRODUCT_DESCRIPTION,
     path: '/',
     indexable: true,

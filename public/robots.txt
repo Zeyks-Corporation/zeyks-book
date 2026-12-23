@@ -19,7 +19,8 @@ Disallow: /payments
 Disallow: /reports
 Disallow: /health
 Disallow: /settings
-Disallow: /inventory
+# The $ keeps this to the private screen, so /inventory-software-nepal stays open.
+Disallow: /inventory$
 Disallow: /tools
 
 # The staff panel (no nav link, staff-only) and the server endpoints.

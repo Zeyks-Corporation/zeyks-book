@@ -19,11 +19,8 @@
  *    same page that says it out front gets a customer who knew.
  *
  * This module is the single source of truth for the SPA (the router, the page
- * component and `lib/pageMetadata.ts` all read it). `scripts/prerender.mjs`
- * holds its own copy of the title, description, breadcrumb label and fallback
- * snippet because Node cannot import TypeScript — the drift test in
- * `tests/run.mjs` compares the two, the same way the rest of the public
- * metadata is guarded.
+ * component and `lib/pageMetadata.ts` all read it), and `scripts/prerender.mjs`
+ * reads it too, so the static document carries the whole page and not a summary.
  */
 
 export interface IntentSection {
@@ -59,6 +56,10 @@ export interface IntentPage {
   notForHeading: string;
   notFor: string[];
   faqs: IntentFaq[];
+  /** A small free tool shown above the text. */
+  tool?: 'date' | 'vat';
+  /** The language of the page, when it is not English. */
+  lang?: 'ne';
 }
 
 export const INTENT_PAGES: IntentPage[] = [
@@ -374,6 +375,341 @@ export const INTENT_PAGES: IntentPage[] = [
       {
         q: 'Is the VAT report ready to hand to the IRD?',
         a: 'It carries the figures a return asks for, printed on A4 with your PAN and the period. It is a working document produced by software with no IRD approval status — review it with your accountant before relying on it.',
+      },
+    ],
+  },
+  {
+    path: '/billing-software-nepal',
+    slug: 'billing-software-nepal',
+    crumb: 'Billing',
+    navLabel: 'Billing software',
+    title: 'Billing Software in Nepal for Small Business — Zeyks Book',
+    description:
+      'Make sales bills in NPR with PAN, discount, 13% VAT and Bikram Sambat dates, print them on A4, and see who has not paid. For small businesses in Nepal, from NPR 299 per month.',
+    eyebrow: 'For businesses that bill',
+    h1: 'Billing software for small businesses in Nepal',
+    lead: 'Zeyks Book makes a sales bill in rupees, with your PAN, the customer’s PAN, discount, VAT and a due date, and prints it on A4. The same bill updates your sales, your VAT and what the customer owes, so nothing is written twice.',
+    sections: [
+      {
+        heading: 'What goes on a bill',
+        paragraphs: ['Open a sale, pick the customer, and enter the items. The total is worked out as you type.'],
+        bullets: [
+          'Your business name, address and PAN, and the customer’s name and PAN.',
+          'As many items as you need, each with a quantity, a rate and a discount.',
+          'VAT at 13%, or the rate you set, on prices that include VAT or do not. A business that is not VAT-registered bills without it.',
+          'A bill number given for you, a Bikram Sambat date with the English date beside it, and a due date.',
+        ],
+      },
+      {
+        heading: 'Cash bills and credit bills',
+        paragraphs: [
+          'A cash bill is paid as you enter it, in cash, by bank, eSewa or Khalti. A credit bill stays open until you record the money, in one payment or several. The customer’s balance is always the sum of the bills still open.',
+        ],
+      },
+      {
+        heading: 'A mistake is cancelled, not erased',
+        paragraphs: [
+          'A wrong bill is marked void and stays in the list with its number. Its effect on your totals is reversed, so the books stay right and the gap in the numbers is explained.',
+        ],
+      },
+      {
+        heading: 'What it costs',
+        paragraphs: [
+          'Plus is NPR 299 per month and covers bills, purchases and expenses. Premium is NPR 499 and adds later payments against credit bills, reports, the VAT summary and inventory. Neither charges per person.',
+        ],
+      },
+    ],
+    notForHeading: 'Check this before you choose',
+    notFor: [
+      'Zeyks Book is not IRD-approved. If the IRD requires your business to bill from software on its approved list, you need one of those instead. Ask your accountant or the IRD if you are not sure.',
+      'No e-billing: bills are not sent to the IRD’s central system.',
+      'No barcode scanner, till screen or thermal receipt layout. Bills are made for A4.',
+      'Payments are recorded by you. The customer cannot pay from the bill.',
+    ],
+    faqs: [
+      {
+        q: 'How much does billing software cost in Nepal?',
+        a: 'Zeyks Book is NPR 299 per month on Plus, which includes billing, and NPR 499 per month on Premium, which adds reports, the VAT summary and inventory. There is no charge per person. Other products set their own prices.',
+      },
+      {
+        q: 'Is Zeyks Book on the IRD’s approved billing software list?',
+        a: 'No. Zeyks Book does not have IRD approval and does not send bills to the IRD. If your business must use approved billing software, choose a product from the IRD’s list.',
+      },
+      {
+        q: 'Can I make a bill with 13% VAT?',
+        a: 'Yes. Mark the business as VAT-registered in Settings and 13% is added to each bill. You can enter prices with VAT already inside them or without it, and you can change the rate.',
+      },
+      {
+        q: 'Can I make bills on my phone?',
+        a: 'Yes. Zeyks Book opens in the browser on a phone or a computer, with nothing to install. You need internet to save a bill.',
+      },
+      {
+        q: 'Can I try it before paying?',
+        a: 'Yes. The demo opens with sample books and needs no account. You can make a bill there and look at how it prints.',
+      },
+    ],
+  },
+  {
+    path: '/inventory-software-nepal',
+    slug: 'inventory-software-nepal',
+    crumb: 'Inventory',
+    navLabel: 'Inventory software',
+    title: 'Inventory Management Software in Nepal — Zeyks Book',
+    description:
+      'Know what is in stock, what it cost and what is running low. Zeyks Book keeps your items, every stock change and the stock value in NPR. On Premium, NPR 499 per month.',
+    eyebrow: 'For shops and wholesalers',
+    h1: 'Inventory software for shops and wholesalers in Nepal',
+    lead: 'Zeyks Book keeps a list of your items with how many you have, what they cost on average and what the stock is worth in rupees. Items that fall to your reorder level are marked, so you can order before the shelf is empty.',
+    sections: [
+      {
+        heading: 'What you see for each item',
+        paragraphs: ['Add an item once, with its code, unit and category. After that the list answers the usual questions.'],
+        bullets: [
+          'How many are in hand now.',
+          'The average cost, and the value of what is left.',
+          'Whether it is low or finished, against the reorder level you set.',
+          'Every stock change, with its date and reason.',
+        ],
+      },
+      {
+        heading: 'When the count is wrong',
+        paragraphs: [
+          'Goods get damaged, lost or miscounted. Record an adjustment with a reason and the stock is corrected from that day. The old figure is still in the history, so you can see what changed and when.',
+        ],
+      },
+      {
+        heading: 'Stock in, stock out',
+        paragraphs: [
+          'You record stock when it comes in, with what it cost, and when it goes out. A sales bill or a purchase bill does not change the item count by itself, so many shops enter the day’s stock at closing time.',
+        ],
+      },
+      {
+        heading: 'What it costs',
+        paragraphs: ['Inventory is on the Premium plan at NPR 499 per month, together with reports, payments and the VAT summary. There is no limit published on the number of items, and no charge per person.'],
+      },
+    ],
+    notForHeading: 'What it does not do',
+    notFor: [
+      'Bills do not move stock on their own. You record stock in and stock out yourself.',
+      'No barcode scanning or label printing.',
+      'No batch numbers, expiry dates or serial numbers. A pharmacy usually needs those.',
+      'One stock figure per item. Stock is not split between shops or godowns.',
+      'No manufacturing or recipe costing.',
+    ],
+    faqs: [
+      {
+        q: 'Which plan includes inventory?',
+        a: 'Premium, at NPR 499 per month. Plus, at NPR 299 per month, covers sales, purchases and expenses.',
+      },
+      {
+        q: 'How does Zeyks Book work out the cost of stock?',
+        a: 'It uses the average cost of all the stock you have recorded coming in for that item. Stock in at a new price moves the average.',
+      },
+      {
+        q: 'Does stock go down when I make a sale?',
+        a: 'Not by itself. A sales bill records the money and the customer’s balance. You record the stock that went out separately, item by item.',
+      },
+      {
+        q: 'Will it tell me when stock is low?',
+        a: 'Yes. Set a reorder level for the item. When the quantity falls to that level the item is marked low, and the dashboard counts how many are low or finished.',
+      },
+      {
+        q: 'Is it suitable for a pharmacy?',
+        a: 'Not if you need to follow batch numbers and expiry dates. Zeyks Book does not keep either one.',
+      },
+      {
+        q: 'Can I enter the stock I already have?',
+        a: 'Yes. Add each item with the quantity you hold on the day you start and what it cost you.',
+      },
+    ],
+  },
+  {
+    path: '/nepali-date-converter',
+    slug: 'nepali-date-converter',
+    crumb: 'Date converter',
+    navLabel: 'BS to AD converter',
+    title: 'Nepali Date Converter: BS to AD and AD to BS — Zeyks Book',
+    description:
+      'Convert a Nepali date (Bikram Sambat) to an English date (AD), or AD to BS, for free. Shows the weekday and the Nepali fiscal year. Covers BS 2000 to 2090. No sign-in.',
+    tool: 'date',
+    eyebrow: 'Free tool',
+    h1: 'Nepali date converter, BS to AD and AD to BS',
+    lead: 'Pick a date in either calendar and read it in the other. It also shows the weekday and the Nepali fiscal year the date falls in. It is free and needs no account.',
+    sections: [
+      {
+        heading: 'How BS and AD are related',
+        paragraphs: [
+          'Bikram Sambat runs about 56 years and 8 months ahead of the English calendar. From mid-April to the end of December the difference in years is 57. From January to mid-April it is 56.',
+          'That rule gives the year but not the day. Nepali months have 29 to 32 days, and the length of the same month changes from year to year, so an exact date has to be looked up in a table. This converter does that.',
+        ],
+      },
+      {
+        heading: 'The Nepali fiscal year',
+        paragraphs: [
+          'Nepal’s fiscal year starts in the fourth month of the Nepali calendar, in the middle of July, and ends in the middle of the next July. It is written with both years, such as 2083/84.',
+        ],
+      },
+      {
+        heading: 'The same dates in your accounts',
+        paragraphs: [
+          'Zeyks Book uses this same converter for every bill and report. You enter the Nepali date and the English date is kept beside it.',
+        ],
+      },
+    ],
+    notForHeading: 'Limits of this converter',
+    notFor: [
+      'It covers BS 2000 to 2090, which is about April 1943 to April 2034. Outside that range it gives no answer instead of a guess.',
+      'It does not show tithi, festivals or public holidays.',
+      'It converts one date at a time, not a list.',
+      'For a legal document, check an old date against an official calendar as well.',
+    ],
+    faqs: [
+      {
+        q: 'How do I convert BS to AD?',
+        a: 'Choose the Nepali year, month and day in the converter and the English date appears at once. For the year alone, take away 57 from mid-April to December, or 56 from January to mid-April.',
+      },
+      {
+        q: 'How do I convert AD to BS?',
+        a: 'Choose the English date in the converter and the Nepali date appears. For the year alone, add 57 from mid-April to December, or 56 from January to mid-April.',
+      },
+      {
+        q: 'What is the difference between BS and AD?',
+        a: 'BS is Bikram Sambat, the official calendar of Nepal. AD is the Gregorian calendar used internationally. BS is about 56 years and 8 months ahead, and its new year comes in the middle of April.',
+      },
+      {
+        q: 'Which years does the converter cover?',
+        a: 'BS 2000 to BS 2090, which is about April 1943 to April 2034.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'Yes. The converter is free, needs no account, and works in your browser.',
+      },
+    ],
+  },
+  {
+    path: '/vat-calculator-nepal',
+    slug: 'vat-calculator-nepal',
+    crumb: 'VAT calculator',
+    navLabel: 'VAT calculator',
+    title: 'VAT Calculator Nepal: Add or Remove 13% VAT — Zeyks Book',
+    description:
+      'Work out 13% VAT in Nepal for free. Add VAT to a price, or find the VAT already inside a total, in NPR. Shows the amount before VAT, the VAT and the total, with the formula.',
+    tool: 'vat',
+    eyebrow: 'Free tool',
+    h1: 'Nepal VAT calculator for 13% VAT',
+    lead: 'Type an amount and choose whether VAT is already in it. You get the price before VAT, the VAT and the total in rupees. It is free and needs no account.',
+    sections: [
+      {
+        heading: 'How to add 13% VAT',
+        paragraphs: [
+          'Multiply the price by 0.13 to get the VAT, and by 1.13 to get the total. A price of Rs. 1,000 has Rs. 130 of VAT, so the customer pays Rs. 1,130.',
+        ],
+      },
+      {
+        heading: 'How to take VAT out of a total',
+        paragraphs: [
+          'Divide the total by 1.13 to get the price before VAT. The rest is the VAT. A total of Rs. 1,130 is Rs. 1,000 and Rs. 130 of VAT.',
+          'Taking 13% off the total is a common mistake. 13% of Rs. 1,130 is Rs. 146.90, which is too much, because the 13% was counted on the smaller price.',
+        ],
+      },
+      {
+        heading: 'From one sum to the whole month',
+        paragraphs: [
+          'If you are VAT-registered, Zeyks Book does this on every bill, purchase and expense, and adds up the VAT you collected and the VAT you paid for any dates you choose.',
+        ],
+      },
+    ],
+    notForHeading: 'What this calculator does not decide',
+    notFor: [
+      'It does not know whether your goods or services are exempt from VAT or taxed at zero.',
+      'It does not tell you whether you must register for VAT. Ask the IRD or your accountant.',
+      'It does not work out customs, excise or TDS.',
+      'It does not file anything. It only does the sum.',
+    ],
+    faqs: [
+      {
+        q: 'What is the VAT rate in Nepal?',
+        a: 'The standard rate is 13%. Some goods and services are exempt or taxed at zero. Check the current rules with the IRD before you rely on this.',
+      },
+      {
+        q: 'How do I calculate 13% VAT?',
+        a: 'Multiply the price before VAT by 0.13. For Rs. 5,000 the VAT is Rs. 650 and the total is Rs. 5,650.',
+      },
+      {
+        q: 'How do I find the price before VAT from a total?',
+        a: 'Divide the total by 1.13. For a total of Rs. 5,650 the price before VAT is Rs. 5,000 and the VAT is Rs. 650.',
+      },
+      {
+        q: 'What is the difference between input VAT and output VAT?',
+        a: 'Output VAT is what you charge your customers. Input VAT is what you pay your suppliers. A registered business normally pays the difference to the government, or carries it forward when input VAT is larger.',
+      },
+    ],
+  },
+  {
+    path: '/nepali-accounting-software',
+    slug: 'nepali-accounting-software',
+    crumb: 'नेपालीमा',
+    navLabel: 'नेपालीमा पढ्नुहोस्',
+    lang: 'ne',
+    title: 'नेपाली लेखा सफ्टवेयर: साना व्यवसायको हिसाबकिताब — Zeyks Book',
+    description:
+      'Zeyks Book नेपालका साना व्यवसायका लागि अनलाइन लेखा सफ्टवेयर हो। बिक्री, खरिद, खर्च, उधारो र भ्याटको हिसाब रुपैयाँ र विक्रम संवत् मितिमा राख्नुहोस्। महिनाको रु. २९९ देखि।',
+    eyebrow: 'नेपालीमा',
+    h1: 'साना व्यवसायका लागि नेपाली लेखा सफ्टवेयर',
+    lead: 'Zeyks Book मा पसल वा सानो व्यवसायको बिक्री, खरिद, खर्च र उधारोको हिसाब एकै ठाउँमा राख्न सकिन्छ। रकम रुपैयाँमा र मिति विक्रम संवत्‌मा हुन्छ। मोबाइल वा कम्प्युटरको ब्राउजरबाटै चल्छ, केही इन्स्टल गर्नु पर्दैन।',
+    sections: [
+      {
+        heading: 'यसले के के गर्छ',
+        paragraphs: ['कागजको खातामा लेखिने कुरा यहाँ लेख्नुहोस्, जोड्ने काम यसले गर्छ।'],
+        bullets: [
+          'बिक्री: ग्राहकको नाम, सामान, छुट र भ्याटसहितको बिल बनाउनुहोस् र A4 मा छाप्नुहोस्।',
+          'खरिद: सप्लायरको बिल र तिर्नुपर्ने मिति राख्नुहोस्।',
+          'खर्च: भाडा, बिजुली, ढुवानी र तलबको खर्च शीर्षकअनुसार राख्नुहोस्।',
+          'उधारो: कसले कति तिर्न बाँकी छ, सधैँ तयार हिसाब हेर्नुहोस्।',
+        ],
+      },
+      {
+        heading: 'नेपाली मिति',
+        paragraphs: [
+          'मिति विक्रम संवत्‌मै छान्नुहोस्। अंग्रेजी मिति सँगै देखिन्छ, त्यसैले छुट्टै मिति बदल्नु पर्दैन।',
+        ],
+      },
+      {
+        heading: 'भ्याटको हिसाब',
+        paragraphs: [
+          'भ्याटमा दर्ता भएको व्यवसायका लागि बिलमा १३% भ्याट आफैँ जोडिन्छ। ग्राहकबाट उठाएको र सप्लायरलाई तिरेको भ्याटको सारांश Premium योजनामा हेर्न सकिन्छ।',
+        ],
+      },
+      {
+        heading: 'मूल्य',
+        paragraphs: [
+          'Plus महिनाको रु. २९९ हो। यसमा बिक्री, खरिद र खर्च पर्छन्। Premium महिनाको रु. ४९९ हो। यसमा भुक्तानी, रिपोर्ट, भ्याट सारांश र सामानको मौज्दात थपिन्छ। प्रयोगकर्ता गनेर पैसा लाग्दैन।',
+        ],
+      },
+    ],
+    notForHeading: 'यसले के गर्दैन',
+    notFor: [
+      'Zeyks Book आन्तरिक राजस्व विभागबाट स्वीकृत सफ्टवेयर होइन। तपाईंको व्यवसायले स्वीकृत सफ्टवेयरबाटै बिल काट्नुपर्ने भए विभागको सूचीमा भएको सफ्टवेयर छान्नुहोस्।',
+      'बिल सिधै विभागको प्रणालीमा जाँदैन र भ्याट विवरण पेस हुँदैन।',
+      'बारकोड स्क्यान र तलबी प्रणाली छैन।',
+      'एप भित्रका बटन र मेनु अहिले अंग्रेजीमा छन्।',
+    ],
+    faqs: [
+      {
+        q: 'के यो मोबाइलमा चल्छ?',
+        a: 'चल्छ। मोबाइल वा कम्प्युटरको ब्राउजरमा खोल्नुहोस्। हिसाब सेभ गर्न इन्टरनेट चाहिन्छ।',
+      },
+      {
+        q: 'प्रयोग गर्न लेखापाल चाहिन्छ?',
+        a: 'दैनिक बिक्री, खरिद र खर्च राख्न चाहिँदैन। कर विवरण पेस गर्नुअघि भने लेखापाललाई देखाउनुहोस्।',
+      },
+      {
+        q: 'पैसा तिर्नुअघि हेर्न मिल्छ?',
+        a: 'मिल्छ। डेमोमा नमुना हिसाब राखिएको छ र खाता खोल्नु पर्दैन।',
+      },
+      {
+        q: 'महिनाको कति पर्छ?',
+        a: 'Plus को रु. २९९ र Premium को रु. ४९९ पर्छ।',
       },
     ],
   },

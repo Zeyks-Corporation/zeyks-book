@@ -663,3 +663,9 @@ body { overflow-x: clip; }
     }
   }
 }
+
+/* Devanagari carries marks above and below the line, so the tight English
+   heading style would make them collide. */
+[lang='ne'] :is(h1, h2, h3, p, span, a, button) { letter-spacing: 0; }
+[lang='ne'] h1 { line-height: 1.3; }
+[lang='ne'] h2 { line-height: 1.45; }

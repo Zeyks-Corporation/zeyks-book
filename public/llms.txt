@@ -84,6 +84,16 @@ effect on the next page load.
   BS 2000–2090.
 - [VAT reporting](https://www.zeyksbook.app/vat-reporting-nepal): output and input VAT
   accounts, the VAT summary figures, and what the app does not do for filing.
+- [Billing software](https://www.zeyksbook.app/billing-software-nepal): A4 bills with PAN, discount and
+  VAT, cash and credit. Not on the IRD's approved list.
+- [Inventory software](https://www.zeyksbook.app/inventory-software-nepal): items, average cost, stock value
+  and low-stock marks, on Premium. Stock is recorded by hand; bills do not move it.
+- [Nepali date converter](https://www.zeyksbook.app/nepali-date-converter): free BS to AD and AD to BS
+  converter for BS 2000 to 2090, with the weekday and fiscal year.
+- [Nepal VAT calculator](https://www.zeyksbook.app/vat-calculator-nepal): free; adds 13% VAT to a price or
+  finds it inside a total.
+- [In Nepali](https://www.zeyksbook.app/nepali-accounting-software): what Zeyks Book does, its limits and its
+  prices, in Nepali.
 - [About](https://www.zeyksbook.app/about): the design goals, and the limitations stated on the page.
 - [Contact](https://www.zeyksbook.app/contact): message form, and the published support details.
 - [Privacy](https://www.zeyksbook.app/privacy): where records are stored and which providers are involved.
