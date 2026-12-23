@@ -10,6 +10,9 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeFirestore } from 'firebase-admin/firestore';
 
+/** The one project behind this site; the browser signs in to the same one. */
+const PROJECT = 'zeyksbook-main';
+
 let services;
 
 /** The emulator accepts unsigned tokens, so it is only ever honoured off Vercel. */
@@ -35,6 +38,12 @@ function readServiceAccount() {
   }
   if (!account.project_id || !account.client_email || !account.private_key) {
     throw new Error('FIREBASE_SERVICE_ACCOUNT is not a service account key.');
+  }
+  // A key from another project would open another database, and every sign-in
+  // would be refused with it. Say so instead.
+  const expected = process.env.FIREBASE_PROJECT_ID || PROJECT;
+  if (account.project_id !== expected) {
+    throw new Error(`FIREBASE_SERVICE_ACCOUNT belongs to ${account.project_id}, not ${expected}.`);
   }
   return account;
 }

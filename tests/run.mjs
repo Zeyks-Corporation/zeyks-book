@@ -4421,6 +4421,26 @@ test('a profile that could not be read shows the reason, not a new-account claim
     'only a missing profile is null; every other failure keeps the server sentence');
 });
 
+test('browser, server and deploys all use the one Firebase project', async () => {
+  assert(/VITE_FIREBASE_PROJECT_ID'\) \?\? 'zeyksbook-main'/.test(readProjectFile('src/lib/firebaseConfig.ts')));
+  assertEqual(JSON.parse(readProjectFile('.firebaserc')).projects.default, 'zeyksbook-main');
+  // Loaded first: nothing may run between setting the environment and using it.
+  const { firestore } = await import('../server/firebaseAdmin.js');
+  const names = ['FIREBASE_SERVICE_ACCOUNT', 'FIREBASE_PROJECT_ID', 'FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST'];
+  const old = names.map((name) => process.env[name]);
+  try {
+    for (const name of names) delete process.env[name];
+    process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({
+      project_id: 'another-project', client_email: 'x@example.com', private_key: 'x',
+    });
+    let message = '';
+    try { firestore(); } catch (error) { message = error.message; }
+    assert(/belongs to another-project, not zeyksbook-main/.test(message), 'a key of another project is refused');
+  } finally {
+    names.forEach((name, i) => { if (old[i] === undefined) delete process.env[name]; else process.env[name] = old[i]; });
+  }
+});
+
 test('the server takes identity from a verified Firebase ID token', () => {
   assert(/verifyIdToken\(token\)/.test(readProjectFile('server/firebaseAdmin.js')), 'the signature is checked');
   assert(/await verifyIdentity\(parsed\.token\)/.test(readProjectFile('server/auth.js')), 'on the payment routes');
