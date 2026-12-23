@@ -7066,13 +7066,22 @@ test('the staff panel changes plans through the server only, and never staff acc
 });
 
 test('visits keep only public addresses and look a provider up without the full one', async () => {
-  const { publicAddress, networkOf, providerName } = await import('../server/visits.js');
+  const { publicAddress, placeOf, networkOf, providerName } = await import('../server/visits.js');
   const from = (value) => publicAddress({ 'x-forwarded-for': value });
   assertEqual(from('27.34.68.9, 10.0.0.1'), '27.34.68.9');
   assertEqual(from('2400:1A00:B060::7'), '2400:1a00:b060::7');
   for (const none of [undefined, '', 'nonsense', '127.0.0.1', '10.1.2.3', '192.168.1.4', '172.20.0.1', '::1', 'fe80::1']) {
     assertEqual(from(none), null, `kept ${none}`);
   }
+  const viaCloudflare = {
+    'x-forwarded-for': '172.70.1.1', 'cf-connecting-ip': '27.34.68.9', 'cf-ipcountry': 'NP',
+    'x-vercel-ip-country': 'IN', 'x-vercel-ip-city': 'Mumbai',
+  };
+  assertEqual(publicAddress(viaCloudflare), '27.34.68.9', 'behind Cloudflare the visitor is in its header');
+  assertEqual(publicAddress({ ...viaCloudflare, 'x-forwarded-for': '2a06:98c0::1' }), '27.34.68.9');
+  assertEqual(JSON.stringify(placeOf(viaCloudflare)), '{"city":null,"country":"NP"}', 'not the place of the Cloudflare server');
+  assertEqual(publicAddress({ ...viaCloudflare, 'x-forwarded-for': '8.8.8.8' }), '8.8.8.8',
+    'and the header is ignored from anybody else');
   assertEqual(networkOf('27.34.68.9'), '27.34.68.0', 'the last part never leaves the server');
   assertEqual(networkOf('2400:1a00:b060:1:2:3:4:5'), '2400:1a00:b060::');
   assertEqual(networkOf('2400::5'), '2400:0:0::');

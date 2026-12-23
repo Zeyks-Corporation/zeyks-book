@@ -5,13 +5,14 @@
  *   site_visits/{date}_{hash}   one address on one day; removed after 30 days
  *   networks/{prefix}           internet provider of a block of addresses
  *
- * The address, city and country come from headers Vercel sets itself, so a
- * visitor cannot forge them. The provider is looked up at RIPE, the public
+ * The site sits behind Cloudflare, so the address Vercel sees is Cloudflare's and
+ * the visitor's own is in `cf-connecting-ip`. That header is believed only when
+ * the caller really is Cloudflare; anybody can send it to Vercel directly. The provider is looked up at RIPE, the public
  * internet registry, with the last part of the address removed.
  */
 
 import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { requireStaff } from './books/business.js';
 import { nowIso, today } from './books/core.js';
@@ -27,11 +28,40 @@ const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wg
 
 const PRIVATE = /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1?$|f[cd]|fe[89ab])/i;
 
-/** The visitor's public address, or null when there is none to speak of. */
-export function publicAddress(headers) {
-  const raw = headers?.['x-forwarded-for'];
+// https://www.cloudflare.com/ips/
+const CLOUDFLARE = new BlockList();
+for (const range of [
+  '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+  '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+  '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+  '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32',
+  '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+  '2a06:98c0::/29', '2c0f:f248::/32',
+]) {
+  const [address, bits] = range.split('/');
+  CLOUDFLARE.addSubnet(address, Number(bits), isIP(address) === 4 ? 'ipv4' : 'ipv6');
+}
+
+const cleanAddress = (raw) => {
   const ip = (typeof raw === 'string' ? raw.split(',')[0].trim() : '').replace(/^::ffff:(?=\d+\.)/i, '');
   return isIP(ip) && !PRIVATE.test(ip) ? ip.toLowerCase() : null;
+};
+const isCloudflare = (ip) => ip !== null && CLOUDFLARE.check(ip, isIP(ip) === 4 ? 'ipv4' : 'ipv6');
+
+/** The visitor's public address, or null when there is none to speak of. */
+export function publicAddress(headers) {
+  const caller = cleanAddress(headers?.['x-forwarded-for']);
+  return isCloudflare(caller) ? cleanAddress(headers['cf-connecting-ip']) : caller;
+}
+
+/** Where the address roughly is. Behind Cloudflare, Vercel's guess is Cloudflare's own location. */
+export function placeOf(headers) {
+  const by = isCloudflare(cleanAddress(headers?.['x-forwarded-for'])) ? 'cf-ip' : 'x-vercel-ip-';
+  const country = headerText(headers?.[`${by}country`]);
+  return {
+    city: headerText(headers?.[`${by}city`]),
+    country: /^[A-Z]{2}$/.test(country ?? '') && country !== 'XX' ? country : null,
+  };
 }
 
 /** The block an address belongs to: enough to find its provider, not the person. */
@@ -82,8 +112,7 @@ export async function recordVisit(headers, page) {
     await db.batch()
       .create(visitRef, {
         date, ip, views: 1, first_page: cleanPage(page), first_at: at, last_at: at,
-        city: headerText(headers['x-vercel-ip-city']),
-        country: headerText(headers['x-vercel-ip-country']),
+        ...placeOf(headers),
         expires_at: Timestamp.fromMillis(Date.now() + KEEP_DAYS * DAY_MS),
       })
       .set(dayRef, { visitors: one, views: one }, { merge: true })
