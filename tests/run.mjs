@@ -7089,6 +7089,15 @@ test('visits keep only public addresses and look a provider up without the full 
   assertEqual(providerName(null), null);
 });
 
+test('the hero runs the real demo, and only our own pages may frame the site', () => {
+  const preview = readProjectFile('src/components/DashboardPreview.tsx');
+  assert(/<iframe[\s\S]*?src="\/demo"/.test(preview) && /\{wanted && \(/.test(preview), 'loaded only when asked for');
+  const vercel = JSON.parse(readProjectFile('vercel.json'));
+  const frame = vercel.headers.flatMap((rule) => rule.headers).find((header) => header.key === 'X-Frame-Options');
+  assertEqual(frame.value, 'SAMEORIGIN');
+  assert(/const countedPage = FRAMED \|\|/.test(readProjectFile('src/App.tsx')), 'and it is not counted as a second visit');
+});
+
 test('only staff read visits, and the privacy page says they are kept', () => {
   const visits = withoutComments(readProjectFile('server/visits.js'));
   const read = visits.slice(visits.indexOf('export async function readVisits'));

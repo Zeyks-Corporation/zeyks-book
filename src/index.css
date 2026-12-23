@@ -339,7 +339,7 @@ body { overflow-x: clip; }
 /* On tiny phones (< 360px), let headings shrink further so a single line never
    blows out the column. */
 @media (max-width: 360px) {
-  h1, .h1 { font-size: clamp(1.6rem, 9vw, 2rem); }
+  h1:not(.app-header h1), .h1 { font-size: clamp(1.6rem, 9vw, 2rem); }
 }
 
 /* -------------------------------------------------------------------------- */
