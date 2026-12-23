@@ -17,7 +17,7 @@ for the full list if you still have it.
 ## Stack
 
 React 19 + TypeScript + Vite + Tailwind v4 on the frontend. Firebase provides
-Google sign-in (Firebase Auth) and the database (Cloud Firestore). The browser
+Google sign-in (Firebase Auth) and the database (Cloud Firestore). The browser   
 never talks to Firestore: it sends its ID token to `/api/db`, where
 `server/books/` checks the person and applies the accounting rules.
 
