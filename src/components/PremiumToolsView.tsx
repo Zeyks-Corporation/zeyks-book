@@ -103,6 +103,8 @@ export const PremiumToolsView: React.FC<{
   const budgetAccounts = useMemo(() => activeAccounts.filter((account) => account.type === 'REVENUE' || account.type === 'EXPENSE'), [activeAccounts]);
 
   const load = useCallback(async () => {
+    // A new account without a plan has no business, so there is nothing to ask for.
+    if (!businessId) return;
     setLoading(true);
     setNotice(null);
     try {

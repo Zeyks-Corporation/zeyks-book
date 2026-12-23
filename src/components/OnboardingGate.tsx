@@ -54,25 +54,11 @@ export const OnboardingGate: React.FC<{
   onSignOut: () => void;
   busy?: boolean;
   error?: string | null;
-  readOnly?: boolean;
-}> = ({ onComplete, onSignOut, busy = false, error, readOnly = false }) => {
+}> = ({ onComplete, onSignOut, busy = false, error }) => {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({ businessName: '', ownerName: '', phone: '', city: '', panNumber: '', vatRegistered: false });
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((now) => ({ ...now, [key]: value }));
   const steppedAt = useRef(0);
-
-  if (readOnly) {
-    return (
-      <Shell onSignOut={onSignOut}>
-        <div className="hero-rise w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-7 backdrop-blur-md sm:p-9">
-          <h1 className="text-2xl font-bold tracking-[-0.025em]">Starter is read-only</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
-            This account can view records for businesses it belongs to. Ask an administrator to assign Plus or Premium to create a business or make changes. Existing records are preserved.
-          </p>
-        </div>
-      </Shell>
-    );
-  }
 
   const nameMissing = !form.businessName.trim();
   // The same rule the database enforces, so a wrong PAN is caught here.

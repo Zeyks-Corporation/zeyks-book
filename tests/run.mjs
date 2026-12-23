@@ -3791,12 +3791,10 @@ test('plan gating is on and Starter remains read-only while paid tiers unlock ac
         `${role}/${feature} does not follow the matrix`);
     }
   }
-  // Starter can inspect authorized existing books; Settings stays locked.
-  for (const feature of ['dashboard', 'sales', 'purchases', 'expenses', 'payments', 'reports', 'inventory']) {
+  // Starter may look around every section; what it may write is pinned below.
+  for (const feature of GATED_FEATURES) {
     assert(roleHasFeature('user', feature), `Starter cannot view ${feature}`);
   }
-  assert(!roleHasFeature('user', 'settings'), 'Starter must not change accounting settings');
-  assert(!roleHasFeature('user', 'health'), 'Premium health checks are not part of Starter');
   for (const feature of ['dashboard', 'sales', 'purchases', 'expenses', 'settings', 'payments', 'reports', 'inventory'])
     assert(roleHasFeature('plus', feature), `Plus lost core bookkeeping access to ${feature}`);
   assert(!roleHasFeature('plus', 'health'), 'the premium health-check module stays Premium');
@@ -3813,7 +3811,6 @@ test('a section is only reachable with a session, while staff routing stays sepa
 });
 
 test('the plan matrix contains customer tiers only', () => {
-  assert(!FEATURE_FOR_ROLE.user.includes('settings'), 'Starter cannot manage accounting settings');
   assertEqual(ALL_ROLES.join(','), 'user,plus,premium', 'staff must not be a subscription tier');
   for (const feature of FEATURE_FOR_ROLE.plus) {
     assert(FEATURE_FOR_ROLE.premium.includes(feature), `premium lost ${feature} that plus has`);
@@ -3838,7 +3835,14 @@ test('Starter interfaces keep write forms and sensitive report exports closed', 
   const documents = srcFiles.find((f) => f.rel.endsWith('src/components/DocumentsView.tsx')).text;
   const inventory = srcFiles.find((f) => f.rel.endsWith('src/components/InventoryView.tsx')).text;
   const reports = srcFiles.find((f) => f.rel.endsWith('src/components/ReportsView.tsx')).text;
-  assert(/readOnly=\{userRole === 'user' && !user\?\.isStaff\}/.test(app), 'Starter documents are read-only');
+  assert(/const viewOnly = userRole === 'user' && !user\?\.isStaff;/.test(app), 'no plan means view only');
+  assertEqual((app.match(/readOnly=\{viewOnly\}/g) ?? []).length, 2, 'documents and settings are read-only for Starter');
+  assert(/phase === 'onboarding' && !viewOnly/.test(app), 'a new account looks around instead of meeting the setup form');
+  const settings = srcFiles.find((f) => f.rel.endsWith('src/components/SettingsView.tsx')).text;
+  assert(/<fieldset disabled=\{readOnly\}/.test(settings), 'every business field is disabled together');
+  assertEqual((settings.match(/!readOnly && <div className="flex justify-end">/g) ?? []).length, 3,
+    'both save buttons and Add account are hidden');
+  assert(/onClick=\{exportBackup\} disabled=\{readOnly\}/.test(settings), 'backup export follows the plan');
   assert(/const canCreate = !readOnly/.test(documents) && /const canVoid = !readOnly/.test(documents),
     'Starter cannot create or reverse documents in the interface');
   assert(/readOnly=\{!user\?\.isStaff && !roleCanWrite\(userRole, 'inventory\.manage'\)\}/.test(app),
@@ -6024,7 +6028,7 @@ test('the manifest and the answer-engine file ship facts that hold up', () => {
   const llms = readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
   assert(/^# Zeyks Book$/mu.test(llms), 'answer engines key off the first heading');
   assert(/NPR 299/u.test(llms) && /NPR 499/u.test(llms), 'both plans, at their real prices');
-  assert(/Sign in with Google/iu.test(llms) && /begin locked/iu.test(llms),
+  assert(/Sign in with Google/iu.test(llms) && /view only until/iu.test(llms),
     'answer engines must describe Google sign-in and database-assigned access');
   assert(/not (?:currently )?published/iu.test(llms), 'and it repeats what is not promised');
   for (const link of [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/gu)].map((m) => m[1])) {

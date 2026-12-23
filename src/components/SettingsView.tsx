@@ -33,7 +33,9 @@ export const SettingsView: React.FC<{
   /** Ends the session. 'this-device' leaves other devices signed in. */
   onSignOut: (kind: SignOutKind) => Promise<void>;
   signingOut: boolean;
-}> = ({ books, onDone, calendar, onCalendarChange, onSignOut, signingOut }) => {
+  /** Everything can be seen, and nothing about the business can be changed. */
+  readOnly?: boolean;
+}> = ({ books, onDone, calendar, onCalendarChange, onSignOut, signingOut, readOnly = false }) => {
   const { business, accounts, balances, user } = books;
   const [form, setForm] = useState(business);
   const [saving, setSaving] = useState(false);
@@ -111,7 +113,7 @@ export const SettingsView: React.FC<{
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Currency" hint="Nepalese rupees. Used on every screen amount.">
             {(id) => (
-              <select id={id} className={inputClass} value={form.currencySymbol}
+              <select id={id} className={inputClass} value={form.currencySymbol} disabled={readOnly}
                 onChange={(e) => set('currencySymbol', e.target.value as typeof form.currencySymbol)}>
                 <option value="NPR">NPR — Rs 1,20,000</option>
                 <option value="रू">रू — रू 1,20,000</option>
@@ -137,13 +139,15 @@ export const SettingsView: React.FC<{
           way, and a printed statement always shows both calendars.
         </p>
         {saveError && <Callout tone="error">{saveError}</Callout>}
-        <div className="flex justify-end">
+        {!readOnly && <div className="flex justify-end">
           <Button variant="primary" onClick={() => void save()} disabled={saving}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
-        </div>
+        </div>}
       </Section>
 
+      {/* One switch for every field below: a disabled fieldset disables them all. */}
+      <fieldset disabled={readOnly} className="min-w-0 space-y-10">
       <Section title="Business details" hint="These appear on every report and invoice you print.">
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Business name" required>
@@ -219,15 +223,17 @@ export const SettingsView: React.FC<{
           </span>
         </label>
         {saveError && <Callout tone="error">{saveError}</Callout>}
-        <div className="flex justify-end">
+        {!readOnly && <div className="flex justify-end">
           <Button variant="primary" onClick={() => void save()} disabled={saving}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
-        </div>
+        </div>}
       </Section>
 
+      </fieldset>
+
       <Section title="Chart of accounts" hint="Codes drive the posting rules. System accounts cannot be removed.">
-        <div className="flex justify-end">
+        {!readOnly && <div className="flex justify-end">
           <Button
             onClick={() => setShowNewAccount(true)}
             disabled={!isSupported('accounts')}
@@ -235,7 +241,7 @@ export const SettingsView: React.FC<{
           >
             <Plus size={13} aria-hidden="true" /> Add account
           </Button>
-        </div>
+        </div>}
         {!isSupported('accounts') && (
           <Callout tone="warn">{unsupportedMessage('Editing the chart of accounts')}</Callout>
         )}
@@ -247,7 +253,7 @@ export const SettingsView: React.FC<{
                 <th scope="col" className="py-2 px-3 text-left font-medium">Name</th>
                 <th scope="col" className="py-2 px-3 text-left font-medium">Type</th>
                 <th scope="col" className="py-2 px-3 text-right font-medium">Balance</th>
-                <th scope="col" className="py-2 px-3 text-right font-medium">Actions</th>
+                {!readOnly && <th scope="col" className="py-2 px-3 text-right font-medium">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--separator)]">
@@ -261,7 +267,7 @@ export const SettingsView: React.FC<{
                   <td className="py-2 px-3 text-right">
                     <Money value={balances[a.id] ?? 0} symbol={business.currencySymbol} size="sm" muted />
                   </td>
-                  <td className="py-2 px-3 text-right">
+                  {!readOnly && <td className="py-2 px-3 text-right">
                     <div className="flex justify-end gap-1">
                       {!a.systemAccount && (
                         <Button variant="ghost" disabled={!isSupported('accounts') || savingAccount || archivingAccountId !== null}
@@ -285,7 +291,7 @@ export const SettingsView: React.FC<{
                         {archivingAccountId === a.id ? 'Archiving…' : 'Archive'}
                       </Button>
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -299,7 +305,7 @@ export const SettingsView: React.FC<{
           cloud import path so it cannot overwrite or duplicate your real data.
         </Callout>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={exportBackup}><Download size={13} aria-hidden="true" /> Export backup</Button>
+          <Button onClick={exportBackup} disabled={readOnly}><Download size={13} aria-hidden="true" /> Export backup</Button>
           <Button
             disabled={!isSupported('restore')}
             title={isSupported('restore') ? undefined : unsupportedMessage('Restoring a backup')}

@@ -508,7 +508,7 @@ document can be voided too.
 
 ### Signing in
 
-Sign in with Google. A new account begins with the locked `user` role until a
+Sign in with Google. A new account begins with the view-only `user` role until a
 database operator assigns Plus (`plus`) or Premium (`premium`). The sign-in
 screen has one Google action and no email/password form. It uses the product's
 neutral palette and calls `authService`, which opens Google's window.
@@ -881,13 +881,13 @@ tests/            offline test runner (node tests/run.mjs / npm test)
 ### Giving a customer access
 
 A new Google account gets a document in the Firestore `profiles` collection with
-`role: "user"`. It is locked: it cannot create a business or change records. To
+`role: "user"`. It is view only: it can open every section, but it cannot create a business or change records. To
 change that, open **Firebase console → Firestore Database → `profiles`**, find the
 document by `email`, and edit:
 
 | Field | Value | Meaning |
 |---|---|---|
-| `role` | `"user"` | locked |
+| `role` | `"user"` | view only |
 | `role` | `"plus"` | Plus: one business |
 | `role` | `"premium"` | Premium: more businesses and the Premium modules |
 | `is_staff` | `true` | may open the read-only staff panel at `/king` |

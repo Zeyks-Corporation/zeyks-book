@@ -142,7 +142,7 @@ export const AuthModal: React.FC<{
               </li>
               <li className="flex gap-4 py-3.5">
                 <span aria-hidden="true" className="w-6 shrink-0 text-slate-400">02.</span>
-                <span>New accounts start locked. <a {...linkTo('/contact')} className={TEXT_LINK}>Contact us</a> to activate Plus or Premium.</span>
+                <span>New accounts can look around, but not add records. <a {...linkTo('/contact')} className={TEXT_LINK}>Contact us</a> to activate Plus or Premium.</span>
               </li>
               <li className="flex gap-4 pt-3.5">
                 <span aria-hidden="true" className="w-6 shrink-0 text-slate-400">03.</span>

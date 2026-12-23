@@ -57,6 +57,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [search, setSearch] = useState('');
 
   const refresh = useCallback(async () => {
+    // A new account without a plan has no business, so there is nothing to ask for.
+    if (!businessId) { setLoading(false); return; }
     setLoading(true);
     setError(null);
     const [a, b, c] = await Promise.all([
@@ -85,7 +87,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {!trackInventory && (
+      {!trackInventory && !readOnly && (
         <Callout tone="warn">
           <strong>Inventory tracking is off.</strong> Sales and purchases will not change stock on hand,
           and the inventory reports will read zero. Turn it on to start tracking.

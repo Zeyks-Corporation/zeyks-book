@@ -61,7 +61,7 @@ export const KingPanel: React.FC<{
         <div className="bg-white/90 border border-[var(--separator)] rounded-[14px] p-6">
           <h2 className="text-[22px] font-bold text-[var(--label)]">Users</h2>
           <p className="mt-2 text-[14px] text-[var(--label-secondary)]">
-            Customers sign in with Google. New accounts start locked. Assign Plus or Premium and staff access in the Firestore profiles collection.
+            Customers sign in with Google. New accounts are view only. Assign Plus or Premium and staff access in the Firestore profiles collection.
           </p>
         </div>
         {error && <div className="mt-6"><Callout tone="error">{error}</Callout></div>}

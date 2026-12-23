@@ -735,7 +735,7 @@ export const ReportsView: React.FC<{
   return (
     <div className="py-6 space-y-5">
       <div className="no-print max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
-        {!canExport && <Callout tone="warn">Starter access can view reports but cannot export or print sensitive business data.</Callout>}
+        {!canExport && <Callout tone="warn">Printing and CSV export come with Plus or Premium.</Callout>}
         <PeriodPicker value={range} onChange={onRangeChange}
           fiscalStartMonth={business.fiscalYearStartMonth} calendar={calendar} />
 

@@ -18,7 +18,8 @@ import { NotFoundView } from './components/NotFoundView';
 import { IntentPageView } from './components/IntentPage';
 import { SubscribeView } from './components/SubscribeView';
 import { KingPanel } from './components/KingPanel';
-import { isPayingTier, roleCanWrite, roleHasFeature, paywallHoldsAccount, type AppRole } from './lib/roles';
+import { isPayingTier, roleCanWrite, roleHasFeature, paywallHoldsAccount, WHATSAPP_PLAN_URL, type AppRole } from './lib/roles';
+import { defaultAccounts } from './data/initialData';
 import { PlanLockedView } from './components/UpgradeViews';
 import { gateway, GatewayConfig, takePending } from './services/paymentGateway';
 import { useRoute } from './lib/useRoute';
@@ -804,6 +805,8 @@ export default function App() {
   };
 
   const userRole: AppRole | undefined = user?.appRole;
+  /** No plan yet: every section opens, nothing can be entered. */
+  const viewOnly = userRole === 'user' && !user?.isStaff;
   const dashboardAccess = userRole === 'user' || isPayingTier(userRole) || user?.isStaff === true;
   const activeBusinessMembership = membership.kind === 'ready'
     ? membership.memberships.find((item) => item.businessId === business.id)
@@ -1098,19 +1101,23 @@ export default function App() {
     return <AppSkeleton />;
   }
 
-  if (phase === 'onboarding') {
+  // Without a plan there is no business to set up yet, so a new account goes on
+  // to the app itself, empty and view only. The setup form appears as soon as
+  // Plus or Premium is assigned.
+  if (phase === 'onboarding' && !viewOnly) {
     return (
       <OnboardingGate
         onComplete={handleOnboardingComplete}
         onSignOut={signOutNow}
         busy={onboardingBusy}
         error={onboardingError}
-        readOnly={userRole === 'user' && !user?.isStaff}
       />
     );
   }
 
-  // phase === 'ready'
+  // phase === 'ready', or a new account looking around before it has a plan.
+  const businessId = phase === 'ready' ? business.id : '';
+  const shownBooks = phase === 'ready' ? books : { ...books, accounts: defaultAccounts };
   return (
     <div className="min-h-screen bg-white/50">
       {syncing && (
@@ -1144,9 +1151,10 @@ export default function App() {
           </div>
         )}
 
-        {userRole === 'user' && !user?.isStaff && (
+        {viewOnly && (
           <div role="status" className="border-b border-[var(--separator)] bg-[var(--bg)] px-4 py-2 text-[13px] text-[var(--label-secondary)]">
-            Starter access is read-only. You can view authorized records; ask an administrator to assign Plus or Premium to make changes. Your records are preserved.
+            <strong className="font-semibold text-[var(--label)]">View only.</strong> Look around every section. To add your own records, get Plus or Premium.{' '}
+            <a href={WHATSAPP_PLAN_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent)] underline underline-offset-2">Get a plan</a>
           </div>
         )}
 
@@ -1174,7 +1182,7 @@ export default function App() {
               <>
                 {activeTab === 'dashboard' && (
                   <DashboardView
-                    books={books} range={range} onRangeChange={updateRange} calendar={calendar}
+                    books={shownBooks} range={range} onRangeChange={updateRange} calendar={calendar}
                     role={userRole}
                     onPickPlan={handlePickPlan}
                     canWrite={user?.isStaff === true || roleCanWrite(userRole, 'business.write')}
@@ -1186,8 +1194,8 @@ export default function App() {
                 )}
                 {currentDocKind && (
                   <DocumentsView
-                    kind={currentDocKind} books={books} calendar={calendar}
-                    readOnly={userRole === 'user' && !user?.isStaff}
+                    kind={currentDocKind} books={shownBooks} calendar={calendar}
+                    readOnly={viewOnly}
                     onNew={() => openQuickAction(quickActionForTab[currentDocKind]!)}
                     onCollect={(saleId) => openCollect(saleId)}
                     onReceive={(saleId) => openSettle(saleId, 'INCOMING')}
@@ -1196,20 +1204,20 @@ export default function App() {
                   />
                 )}
                 {activeTab === 'reports' && (
-                  <ReportsView books={books} range={range} onRangeChange={updateRange} calendar={calendar}
+                  <ReportsView books={shownBooks} range={range} onRangeChange={updateRange} calendar={calendar}
                     canExport={user?.isStaff === true || roleCanWrite(userRole, 'report.export')} />
                 )}
-                {activeTab === 'health' && <HealthView books={books} onDone={notify} />}
+                {activeTab === 'health' && <HealthView books={shownBooks} onDone={notify} />}
                 {activeTab === 'settings' && (
                   <SettingsView
-                    books={books} onDone={notify}
+                    books={shownBooks} onDone={notify} readOnly={viewOnly}
                     calendar={calendar} onCalendarChange={changeCalendar}
                     onSignOut={exitSession} signingOut={signingOut}
                   />
                 )}
                 {activeTab === 'inventory' && (
                   <InventoryView
-                    businessId={business.id}
+                    businessId={businessId}
                     readOnly={!user?.isStaff && !roleCanWrite(userRole, 'inventory.manage')}
                     trackInventory={business.trackInventory}
                     onTrackChanged={(next) => { setBusiness({ ...business, trackInventory: next }); }}
@@ -1219,8 +1227,8 @@ export default function App() {
                 )}
                 {activeTab === 'tools' && (
                   <PremiumToolsView
-                    businessId={business.id}
-                    books={books}
+                    businessId={businessId}
+                    books={shownBooks}
                     readOnly={!canManageActiveBusiness}
                   />
                 )}

@@ -2,7 +2,7 @@
  * Authentication, in one place, on top of Firebase Auth.
  *
  * Google is the only way in. There are no passwords here: the first sign-in
- * creates an account that stays locked until a plan is assigned to it.
+ * creates an account that is view only until a plan is assigned to it.
  *
  * What this file guarantees: the identity it reports is the one Firebase holds
  * right now, and a sign-out is only reported once this browser has let go of it.

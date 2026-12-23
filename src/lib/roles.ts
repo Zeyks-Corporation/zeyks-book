@@ -5,8 +5,8 @@
  * premium — and the rest of the app reads plans through this module
  * so the rules live in one place.
  *
- *   user    — Starter: may read records for businesses they belong to, but
- *             cannot change business data or accounting settings.
+ *   user    — Starter: may look around every section and read records for
+ *             businesses they belong to, but cannot enter or change anything.
  *   plus    — Plus plan (299 NPR/mo): dashboard, sales, purchases,
  *             expenses and settings.
  *   premium — Premium plan (499 NPR/mo): every feature.
@@ -43,13 +43,14 @@ export type Feature =
   | 'settings';
 
 /**
- * Which features each role unlocks. Locked features stay visible in the
+ * Which sections each role may open. Starter opens all of them, view only:
+ * `WRITE_CAPABILITIES_FOR_ROLE` below and the server decide who may write. Locked features stay visible in the
  * sidebar and open a plan-lock screen — nothing is hidden.
  *
  * Staff pages are guarded separately by `profiles.is_staff`.
  */
 export const FEATURE_FOR_ROLE: Record<AppRole, ReadonlyArray<Feature>> = {
-  user: ['dashboard', 'sales', 'purchases', 'expenses', 'payments', 'reports', 'inventory'],
+  user: ['dashboard', 'sales', 'purchases', 'expenses', 'settings', 'payments', 'reports', 'health', 'inventory', 'tools'],
   plus: ['dashboard', 'sales', 'purchases', 'expenses', 'payments', 'reports', 'settings', 'inventory'],
   premium: ['dashboard', 'sales', 'purchases', 'expenses', 'settings', 'payments', 'reports', 'health', 'inventory', 'tools'],
 };

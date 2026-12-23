@@ -230,7 +230,6 @@ export const DocumentsView: React.FC<{
 
   return (
     <div className="max-w-5xl mx-auto py-6 px-4 sm:px-6 space-y-4">
-      {readOnly && <Callout tone="warn">Starter access is read-only. Existing records remain available to view and print.</Callout>}
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-zinc-500">
           {rows.length} {rows.length === 1 ? labels.title.replace(/s$/, '') : labels.title}
@@ -241,7 +240,7 @@ export const DocumentsView: React.FC<{
         </Button>}
       </div>
 
-      {!canCreate && <Callout tone="warn">{unsupportedMessage(labels.cta)}</Callout>}
+      {!readOnly && !canCreate && <Callout tone="warn">{unsupportedMessage(labels.cta)}</Callout>}
 
       <DataTable
         rows={rows}
