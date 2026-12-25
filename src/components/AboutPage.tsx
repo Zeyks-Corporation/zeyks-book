@@ -54,8 +54,8 @@ export const AboutPage: React.FC<{
                     className={`h-28 opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${EASE}`}
                     linesClassName="[animation-play-state:paused] group-hover:[animation-play-state:running]"
                   />
-                  <span aria-hidden="true" className="relative z-10 mb-6 select-none text-4xl font-normal tracking-tight text-slate-300">
-                    {`0${index + 1}.`}
+                  <span aria-hidden="true" className="relative z-10 mb-6 select-none font-mono text-xs text-slate-600">
+                    {`0${index + 1}`}
                   </span>
                   <h3 className="relative z-10 text-lg font-bold tracking-tight text-slate-950">{title}</h3>
                   <p className="relative z-10 mt-2.5 text-sm leading-relaxed text-slate-600">{body}</p>

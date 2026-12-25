@@ -39,7 +39,7 @@ export const LandingPage: React.FC<{
                 onClick={onSignIn}
                 className="ease-smooth group inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-4px_var(--brand-glow)] transition-[translate,scale,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_16px_32px_-4px_var(--brand-glow)] active:scale-[0.98]"
               >
-                Get started
+                Start using Zeyks Book
                 <ArrowRightIcon size={17} className="ease-smooth transition-[translate] duration-300 group-hover:translate-x-0.5" />
               </button>
               <a
@@ -56,7 +56,7 @@ export const LandingPage: React.FC<{
               </a>
             </div>
 
-            <ul className="hero-rise mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[13px] text-slate-500 [animation-delay:180ms]">
+            <ul className="hero-rise mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[13px] text-slate-600 [animation-delay:180ms]">
               <li className="flex items-center gap-2"><ShieldCheckIcon size={17} />Account-scoped records</li>
               <li className="flex items-center gap-2"><ScaleIcon size={17} />Balanced double-entry</li>
               <li className="flex items-center gap-2"><StatementIcon size={17} />Standard A4 Statement</li>
@@ -82,11 +82,11 @@ export const LandingPage: React.FC<{
       {/* ── Final Grand Call-to-Action (Keynote Card) ── */}
       <section className="py-18 sm:py-28">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="relative overflow-hidden frost rounded-[28px] border px-6 py-14 text-center shadow-xl sm:px-14 sm:py-20">
-            <h2 className="text-[30px] font-extrabold leading-[36px] tracking-[-0.02em] text-[var(--label)] sm:text-[42px] sm:leading-[50px]">
+          <div className="relative overflow-hidden frost rounded-2xl border px-6 py-14 text-center shadow-xl sm:px-14 sm:py-20">
+            <h2 className="text-[30px] font-extrabold leading-[36px] tracking-[-0.02em] text-slate-950 sm:text-[42px] sm:leading-[50px]">
               Ready for honest accounting in Nepal?
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-[17px] leading-[26px] text-[var(--label-secondary)]">
+            <p className="mx-auto mt-4 max-w-xl text-[17px] leading-[26px] text-slate-600">
               Sign in with Google, then set up your business. Your chart of accounts and 2083 fiscal year configure in one click.
             </p>
             <div className="mt-9 flex justify-center">
@@ -94,9 +94,10 @@ export const LandingPage: React.FC<{
                 variant="primary"
                 size="lg"
                 onClick={onSignIn}
-                className="h-13 px-9 text-[17px] font-semibold rounded-full shadow-xl"
+                className="group h-13 whitespace-nowrap px-6 sm:px-9 text-[17px] font-semibold rounded-full shadow-xl"
               >
                 Start using Zeyks Book
+                <ArrowRightIcon size={17} className="ease-smooth transition-[translate] duration-300 group-hover:translate-x-0.5" />
               </Button>
             </div>
           </div>

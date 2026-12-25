@@ -21,7 +21,7 @@ const STRANDS = Array.from({ length: LINES }, (_, index) => {
 export const CardRibbon: React.FC<{ id: string; className: string; linesClassName: string }> = ({ id, className, linesClassName }) => (
   <div
     aria-hidden="true"
-    className={`pointer-events-none absolute inset-x-0 top-0 overflow-hidden rounded-t-2xl bg-[radial-gradient(ellipse_at_15%_45%,rgba(217,93,20,0.16),transparent_62%),radial-gradient(ellipse_at_80%_30%,rgba(253,230,138,0.45),transparent_65%)] ${className}`}
+    className={`pointer-events-none absolute inset-x-0 top-0 overflow-hidden bg-[radial-gradient(ellipse_at_15%_45%,rgba(217,93,20,0.16),transparent_62%),radial-gradient(ellipse_at_80%_30%,rgba(253,230,138,0.45),transparent_65%)] ${className}`}
   >
     <svg viewBox="0 0 400 192" preserveAspectRatio="xMidYMid slice" fill="none" focusable="false" className="h-full w-full">
       <defs>

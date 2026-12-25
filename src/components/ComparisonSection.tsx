@@ -33,7 +33,7 @@ const GLIDE = 'expo.out';
 
 const HEAD = 'px-6 py-5 font-semibold lg:px-8';
 const CELL = 'px-6 py-6 align-top transition-colors duration-200 ease-out lg:px-8';
-const QUIET = `${CELL} font-normal text-slate-500 group-hover:bg-slate-50/90`;
+const QUIET = `${CELL} font-normal text-slate-600 group-hover:bg-slate-50/90`;
 
 export const ComparisonSection: React.FC = () => (
   <section className="text-slate-950">
@@ -42,7 +42,7 @@ export const ComparisonSection: React.FC = () => (
         <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 sm:text-4xl lg:text-[42px]">
           Why Nepali businesses choose Zeyks Book
         </h2>
-        <p className="mt-3 text-base text-slate-600 sm:text-[17px]">
+        <p className="mt-3 text-base text-slate-700 sm:text-[17px]">
           Compare native double-entry accounting against spreadsheets and generic ERPs.
         </p>
       </AnimatedContent>
@@ -56,15 +56,15 @@ export const ComparisonSection: React.FC = () => (
             <thead className="border-b border-slate-200 bg-slate-50/70 text-sm">
               <tr>
                 <th scope="col" className={`${HEAD} w-[22%] text-slate-700`}>Requirement</th>
-                <th scope="col" className={`${HEAD} relative w-[28%] bg-brand-soft text-brand`}>
+                <th scope="col" className={`${HEAD} relative w-[28%] bg-brand-soft text-brand-hover`}>
                   <AnimatedContent
                     as="span" aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-brand"
                     wipe="right" distance={0} initialOpacity={1} duration={1.1} ease="power3.inOut" delay={0.25} threshold={0.15}
                   />
                   Zeyks Book
                 </th>
-                <th scope="col" className={`${HEAD} w-[25%] text-slate-500`}>Spreadsheets</th>
-                <th scope="col" className={`${HEAD} w-[25%] text-slate-500`}>Foreign / Legacy ERP</th>
+                <th scope="col" className={`${HEAD} w-[25%] text-slate-600`}>Spreadsheets</th>
+                <th scope="col" className={`${HEAD} w-[25%] text-slate-600`}>Foreign / Legacy ERP</th>
               </tr>
             </thead>
             <AnimatedContent

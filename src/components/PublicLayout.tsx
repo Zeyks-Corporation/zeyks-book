@@ -210,14 +210,14 @@ const PublicFooter: React.FC<{ followLink: FollowLink }> = ({ followLink }) => {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 md:col-span-8">
             {FOOTER_COLUMNS.map(({ heading, links }) => (
               <div key={heading}>
-                <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{heading}</h3>
+                <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">{heading}</h3>
                 <ul className="space-y-2.5">
                   {links.map(({ path, label }) => (
                     <li key={path}>
                       <a
                         href={path}
                         onClick={(event) => followLink(event, path)}
-                        className="inline-block text-sm text-slate-600 transition-colors duration-200 hover:text-[#178664]"
+                        className="inline-block text-sm text-slate-600 transition-colors duration-200 hover:text-brand-hover"
                       >
                         {label}
                       </a>
@@ -229,7 +229,7 @@ const PublicFooter: React.FC<{ followLink: FollowLink }> = ({ followLink }) => {
           </div>
         </div>
 
-        <div className="mt-14 border-t border-slate-200/80 pt-6 text-xs text-slate-500">
+        <div className="mt-14 border-t border-slate-200/80 pt-6 text-xs text-slate-600">
           <p>© {new Date().getFullYear()} Zeyks Book · Janakpur and Biratnagar, Nepal</p>
         </div>
       </div>

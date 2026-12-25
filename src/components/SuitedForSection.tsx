@@ -4,19 +4,19 @@ import { REVEAL, REVEALED, useInView } from '../lib/useInView';
 
 const CARDS = [
   {
-    title: 'Shops & Suppliers',
+    title: 'Shops and suppliers',
     text: 'Retail shops, wholesale suppliers, consultancies, and service businesses operating in Nepal that want daily sales, purchases, and expenses tracked in one place without messy spreadsheets.',
   },
   {
-    title: 'Strict Ledger Agreement',
-    text: 'Businesses that need customer receivables and supplier payables to strictly match the general ledger at all times—so balances stay accurate, auditable, and free from silent discrepancies.',
+    title: 'Businesses that sell on credit',
+    text: 'Businesses that need to know what each customer owes them and what they owe each supplier, with totals that match their books.',
   },
   {
-    title: 'A4 Accountant Reports',
+    title: 'Teams that work with an accountant',
     text: 'Teams preparing clean, print-ready A4 statements, ledgers, and VAT working reports to hand directly to their accountant or auditor for smooth quarterly and year-end review.',
   },
   {
-    title: 'Dual-Date Fiscal Years',
+    title: 'Businesses that use Nepali dates',
     text: 'Nepali businesses maintaining NPR books across both Bikram Sambat and Gregorian calendars, with Shrawan–Ashadh fiscal years configured cleanly from day one.',
   },
 ];
@@ -31,7 +31,7 @@ export const SuitedForSection: React.FC = () => {
   return (
     <section className="bg-transparent py-20 lg:py-28">
       <div ref={ref} className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
-        <h2 className={`${REVEAL} text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 duration-500 sm:text-4xl lg:text-[44px] ${
+        <h2 className={`${REVEAL} text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 duration-500 sm:text-4xl lg:text-[42px] ${
           inView ? REVEALED : 'translate-y-3 opacity-0'
         }`}
         >
@@ -77,11 +77,11 @@ export const SuitedForSection: React.FC = () => {
                     />
                     <span
                       aria-hidden="true"
-                      className={`origin-left select-none text-5xl font-normal leading-none tracking-tight text-slate-200 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none lg:text-[56px] ${
+                      className={`origin-left select-none font-mono text-xs text-slate-600 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
                         active ? 'transform-[scale(0.95)] opacity-0' : 'transform-[scale(1)] opacity-100'
                       }`}
                     >
-                      {`0${index + 1}.`}
+                      {`0${index + 1}`}
                     </span>
                     {/* The top padding keeps the words clear of the ribbon. */}
                     <div className="relative z-10 pt-18">

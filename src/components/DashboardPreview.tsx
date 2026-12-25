@@ -28,7 +28,7 @@ export const DashboardPreview: React.FC = () => (
     </div>
 
     {/* Mac window */}
-    <div className="hidden overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_50px_100px_-30px_rgba(0,0,0,0.38),0_20px_40px_-24px_rgba(0,0,0,0.22)] sm:block">
+    <div className="hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_50px_100px_-30px_rgba(0,0,0,0.38),0_20px_40px_-24px_rgba(0,0,0,0.22)] sm:block">
       <div aria-hidden="true" className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center border-b border-black/10 bg-[#f6f6f6] px-5">
         <div className="flex items-center gap-2 text-[#6e6e73]">
           <span className="h-3 w-3 rounded-full bg-[#ff5f57] ring-1 ring-inset ring-black/10" />
@@ -48,7 +48,7 @@ export const DashboardPreview: React.FC = () => (
       />
     </div>
 
-    <figcaption className="mt-6 text-center text-[13px] text-slate-500">
+    <figcaption className="mt-6 text-center text-[13px] text-slate-700">
       A real screenshot of the Zeyks Book demo. The figures are sample data.
     </figcaption>
   </figure>

@@ -34,7 +34,7 @@ const Card: React.FC<{ index: string; title: string; description: string; childr
   index, title, description, children,
 }) => (
   <article className="flex h-full flex-col rounded-2xl frost border p-7 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_18px_40px_-24px_rgba(15,23,42,0.14)] lg:p-8">
-    <span aria-hidden="true" className="font-mono text-xs text-slate-400">{index}</span>
+    <span aria-hidden="true" className="font-mono text-xs text-slate-600">{index}</span>
     <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-950">{title}</h3>
     <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-slate-600">{description}</p>
     {children}
@@ -43,7 +43,7 @@ const Card: React.FC<{ index: string; title: string; description: string; childr
 
 const Amount: React.FC<{ value: string | null }> = ({ value }) => (
   <td className="whitespace-nowrap px-4 py-3 text-right">
-    {value ?? <span className="text-slate-400">—</span>}
+    {value ?? <span className="text-slate-500">—</span>}
   </td>
 );
 
@@ -53,7 +53,7 @@ export const ArchitectureSection: React.FC = () => (
       <Reveal>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Engineered for certainty</p>
         <h2 className="mt-3 text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-slate-950 sm:text-4xl lg:text-[42px]">
-          Architecture that refuses to drift.
+          Balances that match your books.
         </h2>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-[17px]">
           Accounting software should not guess. Every balance in Zeyks Book derives strictly from posted ledger rows.
@@ -61,7 +61,7 @@ export const ArchitectureSection: React.FC = () => (
       </Reveal>
 
       <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Reveal className="min-w-0 lg:col-span-7">
+        <Reveal className="min-w-0 lg:col-span-7 xl:col-span-8">
           <Card
             index="01"
             title="Double entry, by construction"
@@ -96,7 +96,7 @@ export const ArchitectureSection: React.FC = () => (
           </Card>
         </Reveal>
 
-        <Reveal delay={80} className="min-w-0 lg:col-span-5">
+        <Reveal delay={80} className="min-w-0 lg:col-span-5 xl:col-span-4">
           <Card
             index="02"
             title="Bikram Sambat & NPR"
@@ -106,11 +106,11 @@ export const ArchitectureSection: React.FC = () => (
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="grid grid-cols-2 divide-x divide-slate-200 py-5">
                   <div className="px-4 sm:px-5">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">BS · Bikram Sambat</p>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Nepali (BS)</p>
                     <p lang="ne" className="mt-1.5 text-lg font-semibold text-slate-950 sm:text-xl">२०८३ श्रावण १</p>
                   </div>
                   <div className="px-4 sm:px-5">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">AD · Gregorian</p>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">English (AD)</p>
                     <p className="mt-1.5 text-lg font-semibold tabular-nums text-slate-950 sm:text-xl">
                       {formatAd(bsToAd(2083, 4, 1), 'long')}
                     </p>
