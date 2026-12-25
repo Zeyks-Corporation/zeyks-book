@@ -13,11 +13,9 @@
     <meta name="theme-color" content="#178664" />
     <meta name="color-scheme" content="light" />
 
-    <!-- Public-page typefaces are fetched from Google Fonts. Other app
-         providers are described in the privacy policy. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" />
+    <!-- The typeface comes from this site (src/index.css), so no page waits for
+         another company's server. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/plus-jakarta-sans-latin-normal.woff2" />
 
     <!-- Icons. `/favicon.ico` is a real file in the build (public/), because
          browsers still request it directly when no icon link is present. The

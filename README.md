@@ -125,6 +125,18 @@ the dashboard. Unknown paths are a 404 for everyone — never a random screen.
 `robots.txt` and `sitemap.xml`. The sitemap and `robots.txt` cover only the
 public surface: no `/dashboard`, `/reports` or `/settings` is ever indexed.
 
+### Tests
+
+| Command | What it checks |
+| --- | --- |
+| `npm test` | The rules of the books, the pages' texts and the API. Vercel runs it before every build, so a version that fails is never put live. |
+| `npm run test:site` | The built site in a real browser: every public page on a phone and a desktop, every demo section, and what happens when a file does not arrive. |
+| `npm run test:books` | The books API on a Firestore emulator (needs Java): saving twice, two devices at once. No real data is touched. |
+| `npm run test:load` | A small, read-only load test of the live site. |
+
+Every API request writes one JSON line to the Vercel logs with its id, route, status and time (`ms`). The browser gets the same id
+as `X-Request-Id`. To go back to an earlier version, open Vercel → Deployments, pick the last good one and choose Instant Rollback.
+
 ### The deployed database version
 
 The application refuses to open a book whose schema is behind it. If a

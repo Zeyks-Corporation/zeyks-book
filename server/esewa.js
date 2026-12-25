@@ -114,7 +114,7 @@ export const esewa = {
     }
     url.searchParams.set('transaction_uuid', uuid);
 
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`eSewa status check failed with HTTP ${res.status}.`);
     const body = await res.json();
 

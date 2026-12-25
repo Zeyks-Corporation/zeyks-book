@@ -304,6 +304,8 @@ export interface PostSaleParams {
   paymentTermsDays?: number;
   costOfGoods?: number | null;
   notes?: string | null;
+  /** The same key again returns the first sale instead of recording a second one. */
+  idempotencyKey?: string | null;
   items: PostSaleItemInput[];
 }
 
@@ -340,6 +342,7 @@ export async function postSale(params: PostSaleParams): Promise<PostSaleResult> 
     p_notes: params.notes ?? null,
     p_items: itemsJson,
     p_payment_terms_days: params.paymentTermsDays ?? 0,
+    p_idempotency_key: params.idempotencyKey ?? null,
   });
 
   if (error) {

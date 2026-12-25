@@ -187,6 +187,8 @@ export type SaleDraft = Omit<
   customerId?: string;
   /** Settled as the document is posted; the server turns it into a payment row. */
   upfrontPaid: number;
+  /** One per press of Save, kept for its retries, so nothing is recorded twice. */
+  idempotencyKey?: string;
 };
 
 /** The purchase equivalent of `SaleDraft`. */
@@ -202,6 +204,8 @@ export type PurchaseDraft = Omit<
   priceIncludesVat?: boolean;
   /** Settled as the document is posted; the server turns it into a payment row. */
   upfrontPaid: number;
+  /** One per press of Save, kept for its retries, so nothing is recorded twice. */
+  idempotencyKey?: string;
 };
 
 export interface Expense {

@@ -87,6 +87,7 @@ async function sendViaResend(payload) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10_000),
   });
 
   const body = await response.json().catch(() => ({}));
@@ -96,7 +97,16 @@ async function sendViaResend(payload) {
   return { success: true, data: body };
 }
 
+/** The route's own name for the log; the path a stranger sends is never copied into it. */
+const routeOf = (url = '') => ['db', 'visit', 'contact', 'resend/status', 'payments']
+  .find((name) => url.split('?')[0].replace(/^\/api/u, '').startsWith(`/${name}`)) ?? 'other';
+
 export default async function handler(req, res) {
+  const { logged } = await import('../server/requestLog.js');
+  return logged(req, res, routeOf(req.url), () => route(req, res));
+}
+
+async function route(req, res) {
   try {
     let rawUrl = req.url || '/';
     let url = rawUrl;
@@ -198,6 +208,6 @@ export default async function handler(req, res) {
     return sendJson(res, 404, { error: 'API route not found.' });
   } catch (err) {
     console.error('[API Handler Error]:', err);
-    return sendJson(res, 500, { error: err?.message || 'Internal server error' });
+    return sendJson(res, 500, { error: 'Something went wrong. Please try again.' });
   }
 }

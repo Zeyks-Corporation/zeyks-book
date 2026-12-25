@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Archive, ArrowDownToLine, ArrowUpFromLine, ChevronDown, ChevronUp, Edit3,
   FileBarChart, Package, Plus, RefreshCw, Search,
@@ -17,8 +17,9 @@ import {
   listInventoryItems, listMovements, listStockRows, recordAdjustment,
   setTrackInventory, summariseStock, updateItem,
 } from '../services/inventoryService';
+import { lazyPart } from '../lib/lazyPart';
 
-const InventoryReports = lazy(() => import('./InventoryReports').then((m) => ({ default: m.InventoryReports })));
+const InventoryReports = lazyPart(() => import('./InventoryReports').then((m) => m.InventoryReports));
 
 type SubTab = 'items' | 'adjustments' | 'reports';
 

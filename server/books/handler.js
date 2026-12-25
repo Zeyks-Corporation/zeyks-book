@@ -18,6 +18,8 @@ import {
 } from './premium.js';
 import { insertRow, runReads, updateRow } from './tables.js';
 import { readVisits } from '../visits.js';
+import { allowCall } from '../limiter.js';
+import { mark } from '../requestLog.js';
 
 const MAX_OPS = 40;
 
@@ -67,7 +69,8 @@ async function runWrite(db, caller, op) {
 }
 
 /** Work out the answer; the callers below only differ in how they send it. */
-export async function answerBooks(authorization, body) {
+export async function answerBooks(authorization, body, req) {
+  const started = performance.now();
   if (!firebaseConfigured()) {
     return { status: 503, body: { error: 'The books are not connected yet. Please try again later.' } };
   }
@@ -86,10 +89,14 @@ export async function answerBooks(authorization, body) {
     return { status: 401, body: { error: AUTH_MESSAGES.INVALID } };
   }
 
+  mark(req, 'signInMs', Math.round(performance.now() - started));
+  if (!allowCall(caller.id)) return { status: 429, body: { error: 'Too many requests. Wait a minute and try again.' } };
+
   const ops = body?.ops;
   if (!Array.isArray(ops) || ops.length === 0 || ops.length > MAX_OPS || ops.some((op) => !op || typeof op !== 'object')) {
     return { status: 400, body: { error: 'Malformed request.' } };
   }
+  mark(req, 'asked', ops.map((op) => (op.kind === 'rpc' ? (Object.hasOwn(ACTIONS, op.name) ? op.name : 'other') : `${op.kind} ${String(op.table).slice(0, 40)}`)));
   const db = firestore();
   if (ops.every((op) => op.kind === 'select')) {
     const results = await runReads(db, caller, ops);
@@ -106,11 +113,13 @@ export async function answerBooks(authorization, body) {
 export async function booksHandler(req, res) {
   let answer;
   try {
-    answer = await answerBooks(req.headers.authorization, req.body);
+    answer = await answerBooks(req.headers.authorization, req.body, req);
   } catch (error) {
     console.error('[books]', error?.message ?? error);
     answer = { status: 503, body: { error: 'The books could not be reached. Please try again.' } };
   }
+  const faults = answer.body.results?.filter((result) => result.error?.code === 'UNAVAILABLE').length ?? 0;
+  if (faults > 0 && req.trace) { req.trace.failed = true; mark(req, 'faults', faults); }
   res.setHeader('Cache-Control', 'no-store');
   return res.status(answer.status).json(answer.body);
 }

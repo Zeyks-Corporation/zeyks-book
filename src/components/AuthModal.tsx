@@ -106,7 +106,7 @@ export const AuthModal: React.FC<{
     <div className="flex min-h-svh flex-col overflow-x-clip text-slate-950">
       <header className="mx-auto flex w-full max-w-[1400px] items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7 lg:px-12">
         <a {...linkTo('/')} aria-label="Zeyks Book home" className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg transition-opacity duration-200 hover:opacity-80">
-          <img src="/zeyks-mark.png" alt="" width={345} height={430} className="h-8 w-auto shrink-0 mix-blend-multiply" />
+          <img src="/zeyks-mark.webp" alt="" width={345} height={430} className="h-8 w-auto shrink-0 mix-blend-multiply" />
           <span className="text-[15px] font-bold tracking-[0.14em]">ZEYKS</span>
         </a>
         <a {...linkTo('/')} className="inline-flex min-h-[44px] items-center text-sm font-medium text-slate-600 transition-colors duration-200 hover:text-slate-950">

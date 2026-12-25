@@ -70,7 +70,7 @@ export const PublicLayout: React.FC<{
                 className="inline-flex min-h-[44px] items-center gap-2.5 justify-self-start rounded-lg transition-opacity duration-200 hover:opacity-80 motion-reduce:transition-none"
                 aria-label="Zeyks Book home"
               >
-                <img src="/zeyks-mark.png" alt="" width={345} height={430} className="h-8 w-auto shrink-0 mix-blend-multiply" />
+                <img src="/zeyks-mark.webp" alt="" width={345} height={430} className="h-8 w-auto shrink-0 mix-blend-multiply" />
                 <span className="text-[15px] font-bold tracking-[0.14em] text-slate-950">ZEYKS</span>
               </a>
 
@@ -199,7 +199,7 @@ const PublicFooter: React.FC<{ followLink: FollowLink }> = ({ followLink }) => {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 lg:gap-8">
           <div className="md:col-span-4">
             <div className="flex items-center gap-2.5">
-              <img src="/zeyks-mark.png" alt="" width={345} height={430} className="h-10 w-auto shrink-0 mix-blend-multiply" />
+              <img src="/zeyks-mark.webp" alt="" width={345} height={430} className="h-10 w-auto shrink-0 mix-blend-multiply" />
               <span className="text-xl font-bold tracking-[0.14em] text-slate-950">ZEYKS</span>
             </div>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">

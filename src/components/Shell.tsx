@@ -113,7 +113,7 @@ export const Sidebar: React.FC<{
           aria-label="Go to landing page"
           title="Go to landing page"
         >
-          <img src="/zeyks-mark.png" alt="Zeyks Book" className="h-9 w-8 shrink-0 object-contain" />
+          <img src="/zeyks-mark.webp" alt="Zeyks Book" className="h-9 w-8 shrink-0 object-contain" />
           {businessName ? (
             <span className="text-[15px] font-semibold text-[var(--label)] truncate">
               {businessName}

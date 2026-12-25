@@ -102,13 +102,20 @@ export const TransactionModal: React.FC<{
   // The same rule for a settlement: post_payment replays the original payment
   // for a repeated key, so the retry after a dropped connection must reuse it.
   const paymentRetryRef = useRef<{ key: string; signature: string } | null>(null);
+  const documentRetryRef = useRef<{ key: string; signature: string } | null>(null);
+  // What the form was last cleared for. Fresh books can arrive while somebody is
+  // typing, and must not clear it again.
+  const openedForRef = useRef<string | null>(null);
 
   // Defensive: an unsupported kind must never claim to have recorded anything
   // (the buttons are already disabled, but the submit path guards too).
   const supported = isSupported(CAPABILITY_FOR_KIND[kind]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) { openedForRef.current = null; return; }
+    const openedFor = [kind, preselectDocumentId, preselectDirection].join('|');
+    if (openedForRef.current === openedFor) return;
+    openedForRef.current = openedFor;
     setDate(today); setItems([blankItem()]); setPartyName(''); setMethod('CASH');
     setSettlement('PAID'); setPartial(''); setNotes(''); setError(null);
     setTaxable(business.vatRegistered); setPriceIncludesVat(false); setCostOfGoods('');
@@ -130,6 +137,7 @@ export const TransactionModal: React.FC<{
     setIsSubmitting(false);
     expenseRetryRef.current = null;
     paymentRetryRef.current = null;
+    documentRetryRef.current = null;
     setExpenseAccountId(accounts.find((a) => a.type === 'EXPENSE' && a.code !== '5010' && a.isActive)?.id ?? '');
   }, [isOpen, kind, business.vatRegistered, accounts, today, preselectDocumentId, preselectDirection, openBills, openInvoices]);
 
@@ -285,6 +293,15 @@ export const TransactionModal: React.FC<{
     return paymentRetryRef.current.key;
   };
 
+  /** The same rule for a sale or a purchase. */
+  const withDocumentKey = <T extends object>(draft: T): T & { idempotencyKey: string } => {
+    const signature = JSON.stringify([kind, draft]);
+    if (documentRetryRef.current?.signature !== signature) {
+      documentRetryRef.current = { key: newId(kind === 'sale' ? 'inv' : 'po'), signature };
+    }
+    return { ...draft, idempotencyKey: documentRetryRef.current!.key };
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -296,16 +313,16 @@ export const TransactionModal: React.FC<{
     try {
       let result;
       if (kind === 'sale') {
-        result = await books.addSale({
+        result = await books.addSale(withDocumentKey({
           customerName: partyName.trim() || 'Walk-in customer',
           date, items: priced, ...totals, upfrontPaid: upfront, paymentMethod: method,
           // Whole days of credit only — never the due date they imply.
           paymentTermsDays: recordedTerms,
           costOfGoods: business.trackInventory ? parseAmount(costOfGoods) : undefined,
           notes: notes.trim() || undefined,
-        });
+        }));
       } else if (kind === 'purchase') {
-        result = await books.addPurchase({
+        result = await books.addPurchase(withDocumentKey({
           supplierName: partyName.trim() || 'General vendor',
           date, items: priced, ...totals, upfrontPaid: upfront, paymentMethod: method,
           // Same rule on the supplier side: terms travel, the due date does not.
@@ -314,7 +331,7 @@ export const TransactionModal: React.FC<{
           // the amounts rather than be re-inferred server-side.
           priceIncludesVat: business.vatRegistered && taxable ? priceIncludesVat : false,
           notes: notes.trim() || undefined,
-        });
+        }));
       } else if (kind === 'expense') {
         // The category name and the reference are the server's to decide, so
         // neither is sent from here.
@@ -348,6 +365,7 @@ export const TransactionModal: React.FC<{
       if (!result.ok) { setError(result.message); return; }
       expenseRetryRef.current = null;
       paymentRetryRef.current = null;
+      documentRetryRef.current = null;
       onDone(result.message, true);
       onClose();
     } finally {

@@ -329,7 +329,9 @@ export function useBooks() {
         businessId: business.id,
         customerId: draft.customerId ?? null,
         customerName: draft.customerName,
-        invoiceNumber: refFor('INV', draft.date),
+        // The server gives the number. Worked out here, two devices could pick the same one.
+        invoiceNumber: null,
+        idempotencyKey: draft.idempotencyKey ?? newId('inv'),
         date: draft.date,
         // The agreed terms travel; the due date they imply is post_sale's to
         // compute, so this form can show a date but can never choose one.
@@ -414,7 +416,7 @@ export function useBooks() {
           total: item.total,
         })),
         priceIncludesVat: draft.priceIncludesVat ?? null,
-        idempotencyKey: newId('po'),
+        idempotencyKey: draft.idempotencyKey ?? newId('po'),
       });
 
       // Purely applied, so a just-posted purchase and its line items are in

@@ -22,7 +22,7 @@ export const PrivacyPage: React.FC<{
         </PageSection>
         <PageSection heading="2. Analytics and Third-Party Services">
           <p>
-            The app does not use behavioral ad pixels or session recording tools. Core app functions rely on Google Firebase (database and sign-in) and Vercel (hosting and page-view counts), and contact messages are sent through the configured email service. Google Fonts may be contacted to load typefaces. These providers receive the technical information required for their services; review their policies for their handling practices. To keep the site safe and see how it is used, we keep the IP address, approximate place, internet provider, first page and time of a visit for up to 30 days; only our staff can see this.
+            The app does not use behavioral ad pixels or session recording tools. Core app functions rely on Google Firebase (database and sign-in) and Vercel (hosting and page-view counts), and contact messages are sent through the configured email service. These providers receive the technical information required for their services; review their policies for their handling practices. To keep the site safe and see how it is used, we keep the IP address, approximate place, internet provider, first page and time of a visit for up to 30 days; only our staff can see this.
           </p>
         </PageSection>
         <PageSection heading="3. Demo Mode & Sample Data">

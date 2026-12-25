@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Plus, XCircle } from 'lucide-react';
 import { ViewTab } from '../types';
 import { useDemoBooks } from '../state/useDemoBooks';
@@ -9,13 +9,15 @@ import { readCalendarPreference, writeCalendarPreference } from '../lib/preferen
 import type { CalendarPreference } from '../lib/preferences';
 import { isSupported, unsupportedMessage } from '../lib/capabilities';
 import type { Capability } from '../lib/capabilities';
+import { lazyPart } from '../lib/lazyPart';
+import { ErrorBoundary } from './ErrorBoundary';
 
-const DashboardView = lazy(() => import('./DashboardView').then((m) => ({ default: m.DashboardView })));
-const DocumentsView = lazy(() => import('./DocumentsView').then((m) => ({ default: m.DocumentsView })));
-const ReportsView = lazy(() => import('./ReportsView').then((m) => ({ default: m.ReportsView })));
-const HealthView = lazy(() => import('./HealthView').then((m) => ({ default: m.HealthView })));
-const SettingsView = lazy(() => import('./SettingsView').then((m) => ({ default: m.SettingsView })));
-const TransactionModal = lazy(() => import('./TransactionModal').then((m) => ({ default: m.TransactionModal })));
+const DashboardView = lazyPart(() => import('./DashboardView').then((m) => m.DashboardView));
+const DocumentsView = lazyPart(() => import('./DocumentsView').then((m) => m.DocumentsView));
+const ReportsView = lazyPart(() => import('./ReportsView').then((m) => m.ReportsView));
+const HealthView = lazyPart(() => import('./HealthView').then((m) => m.HealthView));
+const SettingsView = lazyPart(() => import('./SettingsView').then((m) => m.SettingsView));
+const TransactionModal = lazyPart(() => import('./TransactionModal').then((m) => m.TransactionModal));
 
 const TITLES: Record<ViewTab, string> = {
   dashboard: 'Dashboard', sales: 'Sales', purchases: 'Purchases', expenses: 'Expenses',
@@ -154,6 +156,8 @@ export const DemoPage: React.FC<{
           />
 
           <main>
+            <ErrorBoundary key={activeTab}>
+            <div className="section-in">
             <Suspense fallback={<div className="px-6 py-8 text-sm text-[var(--label-secondary)]">Loading demo section…</div>}>
             {activeTab === 'dashboard' && (
               <DashboardView
@@ -201,6 +205,17 @@ export const DemoPage: React.FC<{
                 signingOut={false}
               />
             )}
+            {activeTab === 'inventory' && (
+              <section className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
+                <h1 className="text-2xl font-semibold">Inventory</h1>
+                <p className="text-sm text-[var(--label-secondary)]">Stock is kept in your signed-in business, so it is available in a Premium account rather than the offline sample book. There you can see:</p>
+                <ul className="grid gap-2 text-sm sm:grid-cols-2">
+                  {['Quantity in hand', 'Average cost and stock value', 'Items at or below the reorder level', 'Every stock movement, with its date and reason'].map((label) => (
+                    <li key={label} className="rounded-lg border border-[var(--separator)] bg-white/90 p-3">{label}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {activeTab === 'tools' && (
               <section className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
                 <h1 className="text-2xl font-semibold">Premium business tools</h1>
@@ -213,6 +228,8 @@ export const DemoPage: React.FC<{
               </section>
             )}
             </Suspense>
+            </div>
+            </ErrorBoundary>
           </main>
         </div>
 

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "npm test && npm run build",
   "outputDirectory": "dist",
   "regions": ["bom1"],
   "routes": [
@@ -14,6 +14,7 @@
       },
       "continue": true
     },
+    { "src": "/sw.js", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     { "handle": "filesystem" },
     { "src": "/((?!__/|api/).+)/", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/__/auth/(.*)", "dest": "https://zeyksbook-main.firebaseapp.com/__/auth/$1" },
@@ -35,6 +36,6 @@
     { "src": "/vat-calculator-nepal", "dest": "/vat-calculator-nepal.html" },
     { "src": "/nepali-accounting-software", "dest": "/nepali-accounting-software.html" },
     { "src": "/(?:login|subscribe|king|dashboard|sales|purchases|expenses|payments|reports|health|settings|inventory|tools)", "dest": "/index.html" },
-    { "src": "/(.*)", "status": 404, "dest": "/index.html" }
+    { "src": "/(.*)", "status": 404, "headers": { "Cache-Control": "no-store" }, "dest": "/index.html" }
   ]
 }

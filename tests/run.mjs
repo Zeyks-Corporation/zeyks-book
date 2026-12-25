@@ -2684,7 +2684,8 @@ test('the settlement form opens on the document it was opened from', () => {
   assert(/preselectDocumentId\?: string;/.test(modal.text), 'the form must accept a preselected document');
   assert(/preselectDirection\?: 'INCOMING' \| 'OUTGOING';/.test(modal.text));
   const normalizedModal = modal.text.replace(/\r\n/g, '\n');
-  const reset = normalizedModal.slice(normalizedModal.indexOf("useEffect(() => {\n    if (!isOpen) return;"));
+  const reset = normalizedModal.slice(normalizedModal.indexOf('if (openedForRef.current === openedFor) return;'));
+  assert(reset.length > 1, 'the form is cleared once per opening, not each time fresh books arrive');
   assert(/setDirection\(preselectDirection \?\? 'INCOMING'\)/.test(reset),
     'the direction is pre-filled, defaulting to money in');
   assert(/setLinkedDocId\(preselectDocumentId \?\? ''\)/.test(reset),
@@ -5765,6 +5766,86 @@ test('the deployment serves the shell for real routes and an honest 404 for the 
   assert(routes.indexOf(api) < routes.indexOf(fallback), 'the API rule is decided first');
 });
 
+test('a missing file is never kept, by Cloudflare or by the offline worker', () => {
+  const { routes } = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  assertEqual(routes[routes.length - 1].headers['Cache-Control'], 'no-store', 'a 404 may be a file that is about to exist');
+  assertEqual(routes.find((route) => route.src === '/sw.js').headers['Cache-Control'], 'no-cache', 'a fix must reach people at once');
+  const worker = readFileSync(path.join(root, 'public/sw.js'), 'utf8');
+  assertEqual((worker.match(/isRealFile\(fresh\)/gu) ?? []).length, 2, 'both file caches check what they keep');
+});
+
+test('screens are downloaded through lazyPart, which survives a failed download', () => {
+  for (const name of ['src/App.tsx', 'src/components/DemoPage.tsx', 'src/components/InventoryView.tsx', 'src/components/LandingPage.tsx']) {
+    const source = stripComments(fileText(name));
+    assert(/lazyPart\(/u.test(source) && !/\blazy\(/u.test(source), `${name} must use lazyPart`);
+  }
+  assert(/<ErrorBoundary>\s*<App \/>/u.test(fileText('src/main.tsx')), 'and an error never empties the page');
+});
+
+test('a sale or a purchase saved again carries the key of the first try', () => {
+  const modal = fileText('src/components/TransactionModal.tsx');
+  assert(/books\.addSale\(withDocumentKey\(\{/u.test(modal) && /books\.addPurchase\(withDocumentKey\(\{/u.test(modal));
+  const books = fileText('src/state/useBooks.ts');
+  assert(/idempotencyKey: draft\.idempotencyKey \?\? newId\('inv'\)/u.test(books));
+  assert(/idempotencyKey: draft\.idempotencyKey \?\? newId\('po'\)/u.test(books));
+  assert(/invoiceNumber: null/u.test(books), 'the server gives the number, so two devices never pick the same one');
+});
+
+test('no page waits for another company to send a font', () => {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert(!/fonts\.(?:googleapis|gstatic)\.com/u.test(html));
+  for (const [, file] of readFileSync(path.join(root, 'src/index.css'), 'utf8').matchAll(/url\('(\/fonts\/[^']+)'\)/gu)) {
+    assert(existsSync(path.join(root, 'public', file)), `${file} is in the build`);
+  }
+});
+
+const { allowCall } = await import('../server/limiter.js');
+const { logged, mark } = await import('../server/requestLog.js');
+
+test('one person cannot flood the books, and nobody else is slowed by it', () => {
+  for (let i = 0; i < 300; i += 1) assert(allowCall('busy', 1_000), `call ${i + 1} is normal use`);
+  assert(!allowCall('busy', 1_000), 'the next one is refused');
+  assert(allowCall('someone else', 1_000));
+  assert(allowCall('busy', 61_000), 'and a minute later all is well');
+});
+
+const requestLines = [];
+{
+  const { log, error } = console;
+  // Other tests may print in the meantime.
+  const catchLine = (line) => (String(line).startsWith('{') ? requestLines.push(line) : log(line));
+  console.log = catchLine;
+  console.error = catchLine;
+  try {
+    const res = { statusCode: 200, headers: {}, setHeader(name, value) { this.headers[name] = value; } };
+    const req = { headers: { authorization: 'Bearer secret-token', 'x-forwarded-for': '203.0.113.9' } };
+    await logged(req, res, 'db', async () => { mark(req, 'asked', ['post_sale']); });
+    requestLines.push(res.headers['X-Request-Id']);
+    await logged({ headers: {} }, { statusCode: 200, setHeader() {} }, 'db', async () => { throw new Error('boom'); }).catch(() => {});
+  } finally {
+    Object.assign(console, { log, error });
+  }
+}
+test('every API request leaves one line that can be searched and names nobody', () => {
+  const line = JSON.parse(requestLines[0]);
+  assertEqual(line.request, requestLines[1], 'the browser gets the same id');
+  assertEqual(line.route, 'db');
+  assertEqual(line.asked[0], 'post_sale');
+  assert(Number.isFinite(line.ms));
+  assert(!/secret-token|203\.0\.113/u.test(requestLines[0]), 'no token and no address');
+});
+
+test('contact messages are limited per visitor, not per Cloudflare server', () => {
+  const source = readFileSync(path.join(root, 'api/rateLimit.js'), 'utf8');
+  assert(/publicAddress\(req\.headers\)/u.test(source), 'the visitor behind Cloudflare is the one counted');
+});
+
+test('only reads are sent twice, so a sale can never be recorded twice', () => {
+  const source = fileText('src/lib/firebase.ts');
+  assert(/op\.kind === 'select' \|\| \(op\.kind === 'rpc' && op\.name === 'claim_profile'\)/u.test(source));
+  assert(/if \(!ops\.every\(repeatable\)/u.test(source));
+});
+
 test('the favicon is a real icon file, and the build ships it', () => {
   const ico = readFileSync(path.join(root, 'public/favicon.ico'));
   assertEqual(ico.readUInt16LE(0), 0, 'ICO reserved field');
@@ -6049,7 +6130,8 @@ test('the landing page is public, restrained and only claims what exists', () =>
   assert(/export const LandingPage/.test(landing));
   const suited = fileText('src/components/SuitedForSection.tsx');
   assert(/<SuitedForSection/.test(landing) && /Suited for/.test(suited), 'the page says who it is for');
-  assert(/No demo data and no sample figures/.test(landing));
+  assert(/The figures are sample data/.test(fileText('src/components/DashboardPreview.tsx')),
+    'the screenshot in the hero says what its figures are');
   // No fabricated social proof of any kind. Checked against the rendered copy,
   // not the comments: the file's own header says there are no testimonials,
   // which is exactly the kind of sentence this must not trip on.

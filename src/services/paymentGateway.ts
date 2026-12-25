@@ -99,6 +99,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
     });
   } catch {
     throw new GatewayError('Could not reach the payment server. Check that it is running on port 4000.');
@@ -119,7 +120,7 @@ export const gateway = {
     };
     if (!paymentApiConfigured()) return disabled;
     try {
-      const res = await fetch(paymentApiUrl('/api/payments/config'), { headers: await authHeaders() });
+      const res = await fetch(paymentApiUrl('/api/payments/config'), { headers: await authHeaders(), signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error();
       return (await res.json()) as GatewayConfig;
     } catch {

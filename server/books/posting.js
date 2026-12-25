@@ -156,6 +156,23 @@ async function readRow(ctx, collection, id) {
 
 /* ---------------------------------- sale --------------------------------- */
 
+const salePrint = (row, items) => [
+  row.customer_name.trim().toLowerCase(), row.date, row.payment_terms_days,
+  centsOf(row.subtotal), centsOf(row.discount_total), centsOf(row.tax_amount), centsOf(row.total_amount),
+  centsOf(row.upfront_paid), row.payment_method, text(row.notes),
+  row.cost_of_goods === null ? null : centsOf(row.cost_of_goods),
+  items.map((item) => [item.line_no, item.description.trim(), centsOf(item.quantity),
+    centsOf(item.unit_price), centsOf(item.discount), centsOf(item.total)]),
+];
+
+const saleResult = (sale, entry, payment) => ({
+  sale: documentRow(sale),
+  items: itemRows(sale, 'sale_id'),
+  journal_entry: entryRow(entry),
+  journal_lines: lineRows(entry),
+  payment,
+});
+
 /** Read half of a sale. The returned function does all the writing. */
 export async function planSale(ctx, args) {
   const party = await resolveParty(ctx, 'customers', 'Customer', args.p_customer_id, args.p_customer_name);
@@ -166,6 +183,26 @@ export async function planSale(ctx, args) {
   if (costValue?.isNegative()) refuse('Cost of goods cannot be negative');
   const cost = costValue ? costValue.cents() : null;
   const { items } = readItems(args.p_items, totals, 'Sale', { exact: false });
+
+  // The same request sent again, after its answer was lost: give back the first sale.
+  const key = readKey(args.p_idempotency_key);
+  const claim = key ? await lookupUnique(ctx, 'sale_key', key) : null;
+  if (claim?.holder) {
+    const existing = await readRow(ctx, 'sales', claim.holder);
+    const asked = {
+      customer_name: party.name, date, payment_terms_days: terms, subtotal: rupees(totals.subtotal),
+      discount_total: rupees(totals.discount), tax_amount: rupees(totals.tax), total_amount: rupees(totals.total),
+      upfront_paid: rupees(totals.upfront), payment_method: totals.method, notes: args.p_notes ?? null,
+      cost_of_goods: cost === null ? null : rupees(cost),
+    };
+    if (!same(salePrint(asked, items), salePrint(existing, existing.items))) {
+      refuse('Idempotency key was already used with a different sale request', '23505');
+    }
+    const entry = await readRow(ctx, 'journal_entries', existing.journal_entry_id);
+    const paid = await ctx.tx.get(ctx.col('payments').where('linked_sale_id', '==', existing.id));
+    const payment = paid.docs.map(rowOf).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0] ?? null;
+    return () => saleResult(existing, entry, payment);
+  }
 
   const tracksCost = ctx.business.track_inventory && cost > 0;
   const accounts = await readAccounts(ctx, [...SETTLE_CODES, '1030', '4010', '2020', '5010', '1060']);
@@ -200,6 +237,7 @@ export async function planSale(ctx, args) {
     const saleId = newId();
     party.save();
     invoice.take(saleId);
+    claim?.take(saleId);
     const entry = writeEntry({
       date,
       description: `Sale ${invoice.value} — ${party.name}`,
@@ -250,14 +288,7 @@ export async function planSale(ctx, args) {
       ctx.tx.create(ctx.col('payments').doc(id), row);
       payment = { id, ...row };
     }
-    const saved = { id: saleId, ...sale };
-    return {
-      sale: documentRow(saved),
-      items: itemRows(saved, 'sale_id'),
-      journal_entry: entryRow(entry),
-      journal_lines: lineRows(entry),
-      payment,
-    };
+    return saleResult({ id: saleId, ...sale }, entry, payment);
   };
 }
 

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Plus, XCircle } from 'lucide-react';
 import { UserProfile, ViewTab } from './types';
 import { useBooks } from './state/useBooks';
@@ -49,18 +49,20 @@ import { isBrowserOnline, useOnlineStatus } from './lib/connectivity';
 import {
   cacheOfflineSession, clearOfflineStore, readOfflineSession,
 } from './lib/offlineStore';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { lazyPart } from './lib/lazyPart';
 
 // Keep charting and demo-only code out of the first page download. These
 // screens are fetched only when a user opens that part of the app.
 const importDashboard = () => import('./components/DashboardView');
-const DashboardView = lazy(() => importDashboard().then((m) => ({ default: m.DashboardView })));
-const DocumentsView = lazy(() => import('./components/DocumentsView').then((m) => ({ default: m.DocumentsView })));
-const ReportsView = lazy(() => import('./components/ReportsView').then((m) => ({ default: m.ReportsView })));
-const HealthView = lazy(() => import('./components/HealthView').then((m) => ({ default: m.HealthView })));
-const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
-const DemoPage = lazy(() => import('./components/DemoPage').then((m) => ({ default: m.DemoPage })));
-const InventoryView = lazy(() => import('./components/InventoryView').then((m) => ({ default: m.InventoryView })));
-const PremiumToolsView = lazy(() => import('./components/PremiumToolsView').then((m) => ({ default: m.PremiumToolsView })));
+const DashboardView = lazyPart(() => importDashboard().then((m) => m.DashboardView));
+const DocumentsView = lazyPart(() => import('./components/DocumentsView').then((m) => m.DocumentsView));
+const ReportsView = lazyPart(() => import('./components/ReportsView').then((m) => m.ReportsView));
+const HealthView = lazyPart(() => import('./components/HealthView').then((m) => m.HealthView));
+const SettingsView = lazyPart(() => import('./components/SettingsView').then((m) => m.SettingsView));
+const DemoPage = lazyPart(() => import('./components/DemoPage').then((m) => m.DemoPage));
+const InventoryView = lazyPart(() => import('./components/InventoryView').then((m) => m.InventoryView));
+const PremiumToolsView = lazyPart(() => import('./components/PremiumToolsView').then((m) => m.PremiumToolsView));
 
 /** Which capability each transaction kind needs before it can be recorded. */
 const CAPABILITY_FOR_TXN: Record<TxnKind, Capability> = {
@@ -1171,6 +1173,9 @@ export default function App() {
         )}
 
         <main>
+          {/* Per section: one that fails leaves the menu working, and leaving it clears the message. */}
+          <ErrorBoundary key={notFoundPath ?? activeTab}>
+          <div className="section-in">
           <Suspense fallback={<ContentSkeleton />}>
             {/* Unknown URLs stay inside the app shell so its navigation remains available. */}
             {notFoundPath ? (
@@ -1241,6 +1246,8 @@ export default function App() {
               </>
             )}
           </Suspense>
+          </div>
+          </ErrorBoundary>
         </main>
       </div>
 

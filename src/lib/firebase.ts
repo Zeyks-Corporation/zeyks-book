@@ -49,9 +49,23 @@ interface Answer {
 
 const failure = (message: string, code = 'UNAVAILABLE'): CloudError => ({ message, code });
 const OFFLINE = 'Could not reach the server. Check your connection and try again.';
+const RETRY_MS = 600;
+/** Longer than any good answer takes; after it the person is told, not left waiting. */
+const TIMEOUT_MS = 25_000;
 const FAULT = 'The books could not be reached. Please try again.';
 
-async function send(ops: Operation[], freshToken = false): Promise<Answer[]> {
+/** Asking for these twice changes nothing. A sale sent twice could be two sales. */
+const repeatable = (op: Operation): boolean => op.kind === 'select' || (op.kind === 'rpc' && op.name === 'claim_profile');
+
+/** One short failure on the way to the server should not reach the person. */
+async function send(ops: Operation[]): Promise<Answer[]> {
+  const answers = await sendOnce(ops);
+  if (!ops.every(repeatable) || !answers.some((answer) => answer.error?.code === 'UNAVAILABLE')) return answers;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+  return sendOnce(ops);
+}
+
+async function sendOnce(ops: Operation[], freshToken = false): Promise<Answer[]> {
   const all = (error: CloudError): Answer[] => ops.map(() => ({ error }));
   let response: Response;
   try {
@@ -61,6 +75,7 @@ async function send(ops: Operation[], freshToken = false): Promise<Answer[]> {
       method: 'POST',
       // Every answer is private to the person who asked for it.
       cache: 'no-store',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ops }),
     });
@@ -68,7 +83,7 @@ async function send(ops: Operation[], freshToken = false): Promise<Answer[]> {
     return all(failure(OFFLINE));
   }
   // Refused before anything ran, so asking once more with a new token is safe.
-  if (response.status === 401 && !freshToken) return send(ops, true);
+  if (response.status === 401 && !freshToken) return sendOnce(ops, true);
   const body = await response.json().catch(() => null) as { results?: Answer[]; error?: string } | null;
   if (response.ok && body?.results?.length === ops.length) return body.results;
   return all(failure(body?.error ?? FAULT, response.status === 401 ? '28000' : 'UNAVAILABLE'));

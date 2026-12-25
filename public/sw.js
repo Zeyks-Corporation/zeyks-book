@@ -13,8 +13,10 @@
  * lib/offlineStore.ts, not here.
  */
 
-const ASSETS = 'zeyks-assets-v1';
-const PAGES = 'zeyks-pages-v1';
+// Raise the number to throw away everything saved before. v1 could keep an HTML
+// page under a script's name, which left that visitor with a broken site.
+const ASSETS = 'zeyks-assets-v2';
+const PAGES = 'zeyks-pages-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -29,6 +31,11 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   })());
 });
+
+/** A file worth keeping: found, and not a page standing in for a missing file. */
+function isRealFile(response) {
+  return response.status === 200 && !/text\/html/i.test(response.headers.get('content-type') || '');
+}
 
 function isSameOriginPath(url) {
   return url.origin === self.location.origin;
@@ -54,7 +61,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const fresh = await fetch(request);
         const cache = await caches.open(PAGES);
-        cache.put(request, fresh.clone());
+        if (fresh.status === 200) cache.put(request, fresh.clone());
         return fresh;
       } catch (e) {
         networkError = e;
@@ -72,13 +79,11 @@ self.addEventListener('fetch', (event) => {
     // Cache first: these filenames contain the build hash, so a stored file
     // and a served file are the same bytes forever.
     event.respondWith((async () => {
-      const hit = await caches.match(request);
+      const cache = await caches.open(ASSETS);
+      const hit = await cache.match(request);
       if (hit) return hit;
       const fresh = await fetch(request);
-      if (fresh && fresh.status === 200) {
-        const cache = await caches.open(ASSETS);
-        cache.put(request, fresh.clone());
-      }
+      if (isRealFile(fresh)) cache.put(request, fresh.clone());
       return fresh;
     })());
     return;
@@ -90,7 +95,7 @@ self.addEventListener('fetch', (event) => {
     const fetchPromise = (async () => {
       try {
         const fresh = await fetch(request);
-        if (fresh && fresh.status === 200) {
+        if (isRealFile(fresh)) {
           const cache = await caches.open(ASSETS);
           cache.put(request, fresh.clone());
         }
@@ -99,6 +104,6 @@ self.addEventListener('fetch', (event) => {
         return null;
       }
     })();
-    return cached || fetchPromise || Response.error();
+    return cached || (await fetchPromise) || Response.error();
   })());
 });

@@ -11,7 +11,10 @@
     "preview": "vite preview",
     "start": "node server/index.js",
     "lint": "tsc --noEmit",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "test:site": "node tests/site.mjs",
+    "test:load": "node tests/load.mjs",
+    "test:books": "npx --yes firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-zeyks \"node tests/books.emulator.mjs\""
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.1",

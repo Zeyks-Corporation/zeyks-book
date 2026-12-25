@@ -1,6 +1,7 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { ArchitectureSection } from './ArchitectureSection';
 import { DashboardPreview } from './DashboardPreview';
+import { ErrorBoundary } from './ErrorBoundary';
 import {
   ArrowRightIcon,
   ScaleIcon,
@@ -10,8 +11,9 @@ import {
 import { PublicLayout } from './PublicLayout';
 import { SuitedForSection } from './SuitedForSection';
 import { Button } from './ui';
+import { lazyPart } from '../lib/lazyPart';
 
-const ComparisonSection = lazy(() => import('./ComparisonSection').then((m) => ({ default: m.ComparisonSection })));
+const ComparisonSection = lazyPart(() => import('./ComparisonSection').then((m) => m.ComparisonSection));
 
 export const LandingPage: React.FC<{
   currentPath?: string;
@@ -73,9 +75,11 @@ export const LandingPage: React.FC<{
       <ArchitectureSection />
 
       {/* Below the fold, and it brings the animation library with it, so it loads on its own. */}
-      <Suspense fallback={<div className="min-h-[860px]" />}>
-        <ComparisonSection />
-      </Suspense>
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={<div className="min-h-[860px]" />}>
+          <ComparisonSection />
+        </Suspense>
+      </ErrorBoundary>
 
       <SuitedForSection />
 

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { firestore } from '../server/firebaseAdmin.js';
+import { publicAddress } from '../server/visits.js';
 
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 5;
@@ -9,9 +10,8 @@ const localWindows = new Map();
 let cleanupCounter = 0;
 
 function callerIp(req) {
-  const forwarded = req.headers?.['x-forwarded-for'];
-  const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
-  return ip || req.socket?.remoteAddress || 'unknown';
+  // Behind Cloudflare the caller is Cloudflare, so strangers would share one limit.
+  return publicAddress(req.headers) || req.socket?.remoteAddress || 'unknown';
 }
 
 function allowLocal(ipHash, now) {
