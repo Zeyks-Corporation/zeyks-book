@@ -103,6 +103,23 @@ try {
     expect(page.errors.length === 0, page.errors[0]);
   });
 
+  const savesOnce = (section, button, party, save) => () => check(`a ${party.toLowerCase()} bill is saved in the demo, once`, async () => {
+    const page = await open();
+    await page.goto(`${base}/demo`);
+    await page.getByRole('button', { name: new RegExp(`^${section}`) }).first().click();
+    await page.getByRole('button', { name: button }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel(party).fill('Browser Test Party');
+    await form.getByLabel('Item 1 description').fill('Rice');
+    await form.getByLabel('Item 1 unit price').fill('1000');
+    await form.getByRole('button', { name: save }).dblclick();
+    await form.waitFor({ state: 'detached', timeout: 8_000 });
+    await page.waitForTimeout(400);
+    const found = await page.locator('main').getByText('Browser Test Party').count();
+    expect(found === 1, `it is listed ${found} times`);
+    expect(page.errors.length === 0, page.errors[0]);
+  });
+
   const lostOnce = () => check('a download that fails once is tried again', async () => {
     const page = await open();
     let tries = 0;
@@ -163,6 +180,8 @@ try {
 
   await Promise.all([
     everyPage(1280, 850)(), everyPage(360, 780)(), demoSections(),
+    savesOnce('Sales', 'Record a sale', 'Customer', 'Save sale')(),
+    savesOnce('Purchases', 'Record a purchase', 'Supplier', 'Save purchase')(),
     lostOnce(), newVersion(), goneForGood(), homeSurvives(), badCopy(),
   ]);
 } finally {

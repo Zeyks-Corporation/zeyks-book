@@ -5769,7 +5769,8 @@ test('the deployment serves the shell for real routes and an honest 404 for the 
 test('a missing file is never kept, by Cloudflare or by the offline worker', () => {
   const { routes } = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assertEqual(routes[routes.length - 1].headers['Cache-Control'], 'no-store', 'a 404 may be a file that is about to exist');
-  assertEqual(routes.find((route) => route.src === '/sw.js').headers['Cache-Control'], 'no-cache', 'a fix must reach people at once');
+  assertEqual(routes.find((route) => route.src === '/sw.js').headers['Cache-Control'], 'no-store',
+    'a fix must reach people at once; Cloudflare keeps a no-cache file for four hours');
   const worker = readFileSync(path.join(root, 'public/sw.js'), 'utf8');
   assertEqual((worker.match(/isRealFile\(fresh\)/gu) ?? []).length, 2, 'both file caches check what they keep');
 });

@@ -14,7 +14,7 @@
       },
       "continue": true
     },
-    { "src": "/sw.js", "headers": { "Cache-Control": "no-cache" }, "continue": true },
+    { "src": "/sw.js", "headers": { "Cache-Control": "no-store" }, "continue": true },
     { "handle": "filesystem" },
     { "src": "/((?!__/|api/).+)/", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/__/auth/(.*)", "dest": "https://zeyksbook-main.firebaseapp.com/__/auth/$1" },
