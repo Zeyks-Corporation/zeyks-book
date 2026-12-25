@@ -64,7 +64,7 @@ export const ArchitectureSection: React.FC = () => (
         <Reveal className="min-w-0 lg:col-span-7 xl:col-span-8">
           <Card
             index="01"
-            title="Double entry, by construction"
+            title="Built-in double entry"
             description="Every invoice, bill, expense and settlement writes balanced debit and credit entries. The ledger is the single source of truth — never a detached running total that can silently drift."
           >
             <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -159,10 +159,10 @@ export const ArchitectureSection: React.FC = () => (
           <Card
             index="05"
             title="Managed cloud storage"
-            description="Business records are stored in managed cloud infrastructure with account-scoped isolation and a downloadable JSON snapshot."
+            description="Business records are stored in managed cloud infrastructure kept separate for each business, with a downloadable JSON snapshot."
           >
             <div className="mt-auto pt-5">
-              <span className={TAG}><LockIcon size={12} stroke={2.5} className="text-slate-500" />Account-scoped storage</span>
+              <span className={TAG}><LockIcon size={12} stroke={2.5} className="text-slate-500" />Private business records</span>
             </div>
           </Card>
         </Reveal>

@@ -94,7 +94,7 @@ export function roleHasFeature(role: AppRole | undefined, feature: Feature): boo
  */
 export const PLAN_FEATURES: Record<'plus' | 'premium', ReadonlyArray<string>> = {
   plus: [
-    'Double-entry accounting engine by construction',
+    'Built-in double-entry accounting',
     'Bikram Sambat (BS) & AD calendar support',
     'Sales recording with invoice numbers and credit terms',
     'Purchase recording with bill numbers and credit terms',

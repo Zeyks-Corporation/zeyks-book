@@ -58,10 +58,10 @@ export const LandingPage: React.FC<{
               </a>
             </div>
 
-            <ul className="hero-rise mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[13px] text-slate-600 [animation-delay:180ms]">
-              <li className="flex items-center gap-2"><ShieldCheckIcon size={17} />Account-scoped records</li>
-              <li className="flex items-center gap-2"><ScaleIcon size={17} />Balanced double-entry</li>
-              <li className="flex items-center gap-2"><StatementIcon size={17} />Standard A4 Statement</li>
+            <ul className="hero-rise mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[15px] font-medium text-slate-700 [animation-delay:180ms]">
+              <li className="flex items-center gap-2"><ShieldCheckIcon size={20} />Private business records</li>
+              <li className="flex items-center gap-2"><ScaleIcon size={20} />Balanced double-entry</li>
+              <li className="flex items-center gap-2"><StatementIcon size={20} />Standard A4 Statement</li>
             </ul>
           </div>
 

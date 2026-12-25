@@ -10,7 +10,7 @@ const ROWS = [
   },
   {
     requirement: 'Ledger Reconciliation',
-    zeyks: 'Balanced double-entry journals by construction (Dr = Cr)',
+    zeyks: 'Built-in double entry, so debits always equal credits',
     spreadsheets: 'Prone to silent formula overwrites and drift',
     erp: 'Rigid setup with slow syncing',
   },
@@ -22,7 +22,7 @@ const ROWS = [
   },
   {
     requirement: 'Data Ownership',
-    zeyks: 'Managed cloud database with account-scoped records',
+    zeyks: 'Managed cloud database, with records private to your business',
     spreadsheets: 'Files and access depend on manual sharing',
     erp: 'Storage terms vary by provider and plan',
   },
@@ -32,7 +32,7 @@ const ROWS = [
 const GLIDE = 'expo.out';
 
 const HEAD = 'px-6 py-5 font-semibold lg:px-8';
-const CELL = 'px-6 py-6 align-top transition-colors duration-200 ease-out lg:px-8';
+const CELL = 'px-6 py-7 align-top transition-colors duration-200 ease-out lg:px-8';
 const QUIET = `${CELL} font-normal text-slate-600 group-hover:bg-slate-50/90`;
 
 export const ComparisonSection: React.FC = () => (
@@ -55,7 +55,7 @@ export const ComparisonSection: React.FC = () => (
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead className="border-b border-slate-200 bg-slate-50/70 text-sm">
               <tr>
-                <th scope="col" className={`${HEAD} w-[22%] text-slate-700`}>Requirement</th>
+                <th scope="col" className={`${HEAD} w-[24%] text-slate-700`}>Requirement</th>
                 <th scope="col" className={`${HEAD} relative w-[28%] bg-brand-soft text-brand-hover`}>
                   <AnimatedContent
                     as="span" aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-brand"
@@ -63,8 +63,8 @@ export const ComparisonSection: React.FC = () => (
                   />
                   Zeyks Book
                 </th>
-                <th scope="col" className={`${HEAD} w-[25%] text-slate-600`}>Spreadsheets</th>
-                <th scope="col" className={`${HEAD} w-[25%] text-slate-600`}>Foreign / Legacy ERP</th>
+                <th scope="col" className={`${HEAD} w-[24%] text-slate-600`}>Spreadsheets</th>
+                <th scope="col" className={`${HEAD} w-[24%] text-slate-600`}>Foreign / Legacy ERP</th>
               </tr>
             </thead>
             <AnimatedContent

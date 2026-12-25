@@ -38,7 +38,7 @@ export const SuitedForSection: React.FC = () => {
           Suited for
         </h2>
 
-        <div className="mt-12 grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {CARDS.map(({ title, text }, index) => {
             const active = index === activeIndex;
             const activate = () => setActiveIndex(index);
@@ -70,7 +70,7 @@ export const SuitedForSection: React.FC = () => {
                   >
                     <CardRibbon
                       id={`suited-ribbon-${index}`}
-                      className={`h-44 transition-[opacity,transform] duration-300 ${SOFT} ${
+                      className={`h-36 transition-[opacity,transform] duration-300 ${SOFT} ${
                         active ? 'transform-[scale(1)] opacity-100' : 'transform-[scale(0.95)] opacity-0'
                       }`}
                       linesClassName={active ? '' : '[animation-play-state:paused]'}
@@ -84,7 +84,7 @@ export const SuitedForSection: React.FC = () => {
                       {`0${index + 1}`}
                     </span>
                     {/* The top padding keeps the words clear of the ribbon. */}
-                    <div className="relative z-10 pt-18">
+                    <div className="relative z-10 pt-12">
                       <h3 id={`suited-${index}`} className="text-lg font-bold leading-snug tracking-tight text-slate-950">{title}</h3>
                       <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{text}</p>
                     </div>

@@ -67,7 +67,7 @@ export const INTENT_PAGES: IntentPage[] = [
     path: '/hallbook-software',
     slug: 'hallbook-software',
     crumb: 'Hallbook',
-    navLabel: 'Hallbook for shops',
+    navLabel: 'Daily book for shops',
     title: 'Hallbook Software for Kirana Pasals in Nepal — Zeyks Book',
     description:
       'A digital hallbook for Nepali shops: daily sales, customer udhar with due dates, supplier bills and expenses in NPR, with Bikram Sambat dates and printable A4 statements. From NPR 299 per month.',
